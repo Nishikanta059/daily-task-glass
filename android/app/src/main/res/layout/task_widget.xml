@@ -14,25 +14,26 @@
         android:textSize="18sp"
         android:textStyle="bold"
         android:letterSpacing="-0.02"
+        android:layout_alignParentTop="true"
         android:layout_marginBottom="12dp" />
 
-    <LinearLayout
-        android:id="@+id/widget_tasks_container"
+    <ListView
+        android:id="@+id/widget_list"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_below="@id/widget_title"
-        android:orientation="vertical">
-        <!-- Tasks will be added here -->
-    </LinearLayout>
+        android:layout_alignParentBottom="true"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="0dp"
+        android:scrollbars="none" />
 
     <LinearLayout
         android:id="@+id/widget_empty_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/widget_title"
+        android:layout_centerInParent="true"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="16dp"
         android:visibility="gone">
         
         <TextView

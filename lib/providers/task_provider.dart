@@ -115,7 +115,8 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> updateWidget() async {
     final todayTasks = todayIncompleteTasks;
-    for (int i = 0; i < 5; i++) {
+    // Save more tasks to support scrolling
+    for (int i = 0; i < 20; i++) {
       if (i < todayTasks.length) {
         await HomeWidget.saveWidgetData<String>('task_$i', todayTasks[i].title);
         await HomeWidget.saveWidgetData<String>('id_$i', todayTasks[i].id);

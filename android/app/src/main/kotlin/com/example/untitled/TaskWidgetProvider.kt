@@ -19,36 +19,29 @@ class TaskWidgetProvider : HomeWidgetProvider() {
     ) {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.task_widget).apply {
-                val tasks = mutableListOf<Pair<String, String>>()
-                for (i in 0 until 5) {
-                    val title = widgetData.getString("task_$i", "") ?: ""
-                    val id = widgetData.getString("id_$i", "") ?: ""
-                    if (title.isNotEmpty()) {
-                        tasks.add(Pair(id, title))
-                    }
-                }
+                val hasTasks = widgetData.getString("task_0", "")?.isNotEmpty() ?: false
 
-                if (tasks.isEmpty()) {
+                if (!hasTasks) {
                     setViewVisibility(R.id.widget_empty_text, android.view.View.VISIBLE)
-                    setViewVisibility(R.id.widget_tasks_container, android.view.View.GONE)
+                    setViewVisibility(R.id.widget_list, android.view.View.GONE)
                 } else {
                     setViewVisibility(R.id.widget_empty_text, android.view.View.GONE)
-                    setViewVisibility(R.id.widget_tasks_container, android.view.View.VISIBLE)
+                    setViewVisibility(R.id.widget_list, android.view.View.VISIBLE)
                     
-                    removeAllViews(R.id.widget_tasks_container)
-                    for (task in tasks) {
-                        val taskRow = RemoteViews(context.packageName, R.layout.widget_item)
-                        taskRow.setTextViewText(R.id.widget_item_text, task.second)
-                        
-                        // Handle tap on checkbox/row to complete task
-                        val intent = HomeWidgetBackgroundIntent.getBroadcast(
-                            context,
-                            Uri.parse("homeWidgetExample://complete?id=${task.first}")
-                        )
-                        taskRow.setOnClickPendingIntent(R.id.widget_item_checkbox, intent)
-                        
-                        addView(R.id.widget_tasks_container, taskRow)
+                    // Set up the intent that starts the TaskWidgetService, which will
+                    // provide the views for this collection.
+                    val intent = Intent(context, TaskWidgetService::class.java).apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
                     }
+                    setRemoteAdapter(R.id.widget_list, intent)
+                    
+                    // Set up the PendingIntent template for the list items
+                    val backgroundIntent = HomeWidgetBackgroundIntent.getBroadcast(
+                        context,
+                        Uri.parse("homeWidgetExample://complete")
+                    )
+                    setPendingIntentTemplate(R.id.widget_list, backgroundIntent)
                 }
 
                 // Intent to open the app when clicking the title
@@ -57,6 +50,7 @@ class TaskWidgetProvider : HomeWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_title, appPendingIntent)
             }
             appWidgetManager.updateAppWidget(appWidgetId, views)
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_list)
         }
     }
 }
