@@ -3,17 +3,18 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <TextView
         android:id="@+id/widget_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Today's Tasks"
-        android:textColor="#1E293B"
-        android:textSize="16sp"
+        android:text="Daily Tasks"
+        android:textColor="#6366F1"
+        android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginBottom="8dp" />
+        android:letterSpacing="-0.02"
+        android:layout_marginBottom="12dp" />
 
     <LinearLayout
         android:id="@+id/widget_tasks_container"
@@ -21,18 +22,33 @@
         android:layout_height="wrap_content"
         android:layout_below="@id/widget_title"
         android:orientation="vertical">
-        <!-- Tasks will be added here programmatically or via RemoteViews -->
+        <!-- Tasks will be added here -->
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/widget_empty_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/widget_title"
         android:gravity="center"
-        android:padding="20dp"
-        android:text="No tasks for today!"
-        android:textColor="#64748B"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+        
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✨"
+            android:textSize="24sp"
+            android:layout_marginBottom="4dp"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="All caught up!"
+            android:textColor="#64748B"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </RelativeLayout>
