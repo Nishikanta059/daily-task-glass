@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../models/task.dart';
+import '../theme/app_theme.dart';
+
+class TaskTile extends StatelessWidget {
+  final Task task;
+  final Function(bool?) onToggle;
+  final VoidCallback onDelete;
+  final VoidCallback onLongPress;
+
+  const TaskTile({
+    super.key,
+    required this.task,
+    required this.onToggle,
+    required this.onDelete,
+    required this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Dismissible(
+      key: Key(task.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.redAccent.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 24),
+      ),
+      onDismissed: (_) => onDelete(),
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: AppTheme.glassDecoration().copyWith(
+            borderRadius: BorderRadius.circular(16),
+            color: task.isCompleted ? Colors.white.withOpacity(0.4) : Colors.white.withOpacity(0.8),
+          ),
+          child: ListTile(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            leading: _ModernCheckbox(
+              value: task.isCompleted,
+              onChanged: onToggle,
+            ),
+            title: Text(
+              task.title,
+              style: TextStyle(
+                fontSize: 16,
+                decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                color: task.isCompleted ? AppTheme.textLightColor : AppTheme.textColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              DateFormat('EEE, MMM d').format(task.assignedDate),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.textLightColor,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModernCheckbox extends StatelessWidget {
+  final bool value;
+  final Function(bool?) onChanged;
+
+  const _ModernCheckbox({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          gradient: value 
+            ? const LinearGradient(colors: [AppTheme.primaryColor, AppTheme.secondaryColor])
+            : null,
+          color: value ? null : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: value ? null : Border.all(color: AppTheme.primaryColor.withOpacity(0.2), width: 1.5),
+        ),
+        child: value
+            ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+            : null,
+      ),
+    );
+  }
+}
