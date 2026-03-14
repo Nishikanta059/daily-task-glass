@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:home_widget/home_widget.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
 
@@ -17,6 +18,19 @@ class TaskProvider with ChangeNotifier {
       ..sort((a, b) => a.assignedDate.compareTo(b.assignedDate));
   }
 
+  List<Task> get todayIncompleteTasks {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return _tasks
+        .where((task) => 
+            !task.isCompleted && 
+            task.assignedDate.year == today.year &&
+            task.assignedDate.month == today.month &&
+            task.assignedDate.day == today.day)
+        .toList()
+      ..sort((a, b) => a.createdDate.compareTo(b.createdDate));
+  }
+
   List<Task> get completedTasks {
     return _tasks.where((task) => task.isCompleted).toList()
       ..sort((a, b) => (b.completedDate ?? b.assignedDate)
@@ -26,6 +40,7 @@ class TaskProvider with ChangeNotifier {
   Future<void> fetchTasks() async {
     _tasks = await _dbService.getTasks();
     await _rolloverTasks();
+    await updateWidget();
     notifyListeners();
   }
 
@@ -43,7 +58,10 @@ class TaskProvider with ChangeNotifier {
         updated = true;
       }
     }
-    if (updated) notifyListeners();
+    if (updated) {
+       await updateWidget();
+       notifyListeners();
+    }
   }
 
   Future<void> addTasks(String input, DateTime assignedDate) async {
@@ -60,6 +78,7 @@ class TaskProvider with ChangeNotifier {
       await _dbService.insertTask(newTask);
       _tasks.add(newTask);
     }
+    await updateWidget();
     notifyListeners();
   }
 
@@ -72,6 +91,7 @@ class TaskProvider with ChangeNotifier {
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = updatedTask;
+      await updateWidget();
       notifyListeners();
     }
   }
@@ -79,6 +99,7 @@ class TaskProvider with ChangeNotifier {
   Future<void> deleteTask(String id) async {
     await _dbService.deleteTask(id);
     _tasks.removeWhere((task) => task.id == id);
+    await updateWidget();
     notifyListeners();
   }
 
@@ -87,11 +108,29 @@ class TaskProvider with ChangeNotifier {
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = task;
+      await updateWidget();
       notifyListeners();
     }
   }
 
-  // Keep for backward compatibility if needed, though we updated addTasks to handle multiple
+  Future<void> updateWidget() async {
+    final todayTasks = todayIncompleteTasks;
+    for (int i = 0; i < 5; i++) {
+      if (i < todayTasks.length) {
+        await HomeWidget.saveWidgetData<String>('task_$i', todayTasks[i].title);
+        await HomeWidget.saveWidgetData<String>('id_$i', todayTasks[i].id);
+      } else {
+        await HomeWidget.saveWidgetData<String>('task_$i', '');
+        await HomeWidget.saveWidgetData<String>('id_$i', '');
+      }
+    }
+    await HomeWidget.updateWidget(
+      name: 'TaskWidgetProvider',
+      androidName: 'TaskWidgetProvider',
+    );
+  }
+
+  // Keep for backward compatibility
   Future<void> addTask(String title, DateTime assignedDate) async {
     await addTasks(title, assignedDate);
   }

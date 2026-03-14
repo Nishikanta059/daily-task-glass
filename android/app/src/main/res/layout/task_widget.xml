@@ -1,41 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <TextView
         android:id="@+id/widget_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Today's Tasks"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:textColor="#1E293B"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp" />
 
-    <TextView
-        android:id="@+id/task_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="0 tasks"
-        android:textColor="#BBFFFFFF"
-        android:textSize="12sp" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        android:background="#33FFFFFF" />
-
-    <TextView
-        android:id="@+id/task_titles"
+    <LinearLayout
+        android:id="@+id/widget_tasks_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No tasks for today"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp" />
+        android:layout_below="@id/widget_title"
+        android:orientation="vertical">
+        <!-- Tasks will be added here programmatically or via RemoteViews -->
+    </LinearLayout>
 
-</LinearLayout>
+    <TextView
+        android:id="@+id/widget_empty_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/widget_title"
+        android:gravity="center"
+        android:padding="20dp"
+        android:text="No tasks for today!"
+        android:textColor="#64748B"
+        android:visibility="gone" />
+
+</RelativeLayout>
