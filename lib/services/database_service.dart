@@ -49,4 +49,9 @@ class DatabaseService {
     final db = await database;
     await db.delete('tasks', where: 'id = ?', whereArgs: [id]);
   }
+
+  Future<void> clearCompletedTasks() async {
+    final db = await database;
+    await db.delete('tasks', where: 'isCompleted = ?', whereArgs: [1]);
+  }
 }

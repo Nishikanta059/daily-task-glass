@@ -103,6 +103,12 @@ class TaskProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> clearHistory() async {
+    await _dbService.clearCompletedTasks();
+    _tasks.removeWhere((task) => task.isCompleted);
+    notifyListeners();
+  }
+
   Future<void> updateTask(Task task) async {
     await _dbService.updateTask(task);
     final index = _tasks.indexWhere((t) => t.id == task.id);
