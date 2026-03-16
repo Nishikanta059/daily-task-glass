@@ -4,6 +4,7 @@ import '../providers/task_provider.dart';
 import '../widgets/task_tile.dart';
 import 'add_task_screen.dart';
 import 'history_screen.dart';
+import 'notes_screen.dart';
 import '../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
@@ -47,6 +48,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           title: const Text('Daily Tasks', style: TextStyle(fontSize: 24)),
           toolbarHeight: 56,
           actions: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white.withOpacity(0.5),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              icon: const Icon(Icons.note_alt_rounded, color: AppTheme.primaryColor, size: 22),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotesScreen()),
+              ),
+            ),
+            const SizedBox(width: 8),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: IconButton(
