@@ -17,11 +17,13 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   late TextEditingController _titleController;
   late TextEditingController _contentController;
   bool _isEditing = false;
+  bool _isLocked = false;
 
   @override
   void initState() {
     super.initState();
     _isEditing = widget.note != null;
+    _isLocked = widget.note?.isLocked ?? false;
     _titleController = TextEditingController(text: widget.note?.title ?? '');
     _contentController = TextEditingController(text: widget.note?.content ?? '');
   }
@@ -48,9 +50,12 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
       provider.updateNote(widget.note!.copyWith(
         title: title,
         content: content,
+        isLocked: _isLocked,
       ));
     } else {
-      provider.addNote(title, content);
+      // For new notes, we need to add a way to set isLocked in the provider too
+      // or just update it after creation. Let's update NoteProvider.addNote
+      provider.addNote(title, content, isLocked: _isLocked);
     }
 
     Navigator.pop(context);
@@ -72,6 +77,23 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
         appBar: AppBar(
           title: Text(_isEditing ? 'Edit Note' : 'New Note'),
           actions: [
+            IconButton(
+              icon: Icon(
+                _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                color: _isLocked ? AppTheme.primaryColor : null,
+              ),
+              onPressed: () {
+                setState(() {
+                  _isLocked = !_isLocked;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(_isLocked ? 'Note will be locked' : 'Note unlocked'),
+                    duration: const Duration(seconds: 1),
+                  ),
+                );
+              },
+            ),
             if (_isEditing)
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),

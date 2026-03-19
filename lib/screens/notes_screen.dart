@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:local_auth/local_auth.dart';
 import '../providers/note_provider.dart';
 import '../models/note.dart';
 import '../theme/app_theme.dart';
@@ -14,12 +15,59 @@ class NotesScreen extends StatefulWidget {
 }
 
 class _NotesScreenState extends State<NotesScreen> {
+  final LocalAuthentication auth = LocalAuthentication();
+
   @override
   void initState() {
     super.initState();
     Future.microtask(
       () => Provider.of<NoteProvider>(context, listen: false).fetchNotes(),
     );
+  }
+
+  Future<void> _openNote(Note note) async {
+    if (note.isLocked) {
+      try {
+        final bool canAuthenticateWithBiometrics = await auth.canCheckBiometrics;
+        final bool canAuthenticate = canAuthenticateWithBiometrics || await auth.isDeviceSupported();
+
+        if (canAuthenticate) {
+          final bool didAuthenticate = await auth.authenticate(
+            localizedReason: 'Please authenticate to view this note',
+            options: const AuthenticationOptions(
+              stickyAuth: true,
+              biometricOnly: false,
+            ),
+          );
+
+          if (didAuthenticate) {
+            if (!mounted) return;
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
+            );
+          }
+        } else {
+          // If no auth available, just open it or show message
+          if (!mounted) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
+          );
+        }
+      } catch (e) {
+        debugPrint('Auth error: $e');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Authentication failed')),
+        );
+      }
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
+      );
+    }
   }
 
   @override
@@ -79,7 +127,10 @@ class _NotesScreenState extends State<NotesScreen> {
               itemCount: notes.length,
               itemBuilder: (context, index) {
                 final note = notes[index];
-                return _NoteCard(note: note);
+                return _NoteCard(
+                  note: note,
+                  onTap: () => _openNote(note),
+                );
               },
             );
           },
@@ -98,16 +149,14 @@ class _NotesScreenState extends State<NotesScreen> {
 
 class _NoteCard extends StatelessWidget {
   final Note note;
+  final VoidCallback onTap;
 
-  const _NoteCard({required this.note});
+  const _NoteCard({required this.note, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
-      ),
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -125,28 +174,45 @@ class _NoteCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              note.title.isEmpty ? 'No Title' : note.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: AppTheme.textColor,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    note.title.isEmpty ? 'No Title' : note.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: AppTheme.textColor,
+                    ),
+                  ),
+                ),
+                if (note.isLocked)
+                  const Icon(Icons.lock_rounded, size: 16, color: AppTheme.textLightColor),
+              ],
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: Text(
-                note.content,
-                maxLines: 5,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.textColor,
-                  height: 1.3,
-                ),
-              ),
+              child: note.isLocked
+                  ? Center(
+                      child: Icon(
+                        Icons.lock_outline_rounded,
+                        size: 40,
+                        color: AppTheme.primaryColor.withOpacity(0.3),
+                      ),
+                    )
+                  : Text(
+                      note.content,
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppTheme.textColor,
+                        height: 1.3,
+                      ),
+                    ),
             ),
             const SizedBox(height: 8),
             Text(

@@ -6,6 +6,7 @@ class Note {
   final String content;
   final DateTime createdDate;
   final DateTime modifiedDate;
+  final bool isLocked;
 
   Note({
     String? id,
@@ -13,12 +14,14 @@ class Note {
     required this.content,
     required this.createdDate,
     required this.modifiedDate,
+    this.isLocked = false,
   }) : id = id ?? const Uuid().v4();
 
   Note copyWith({
     String? title,
     String? content,
     DateTime? modifiedDate,
+    bool? isLocked,
   }) {
     return Note(
       id: id,
@@ -26,6 +29,7 @@ class Note {
       content: content ?? this.content,
       createdDate: createdDate,
       modifiedDate: modifiedDate ?? this.modifiedDate,
+      isLocked: isLocked ?? this.isLocked,
     );
   }
 
@@ -36,6 +40,7 @@ class Note {
       'content': content,
       'createdDate': createdDate.toIso8601String(),
       'modifiedDate': modifiedDate.toIso8601String(),
+      'isLocked': isLocked ? 1 : 0,
     };
   }
 
@@ -46,6 +51,7 @@ class Note {
       content: map['content'],
       createdDate: DateTime.parse(map['createdDate']),
       modifiedDate: DateTime.parse(map['modifiedDate']),
+      isLocked: map['isLocked'] == 1,
     );
   }
 }

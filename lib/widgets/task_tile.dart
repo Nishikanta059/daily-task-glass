@@ -22,6 +22,31 @@ class TaskTile extends StatelessWidget {
     return Dismissible(
       key: Key(task.id),
       direction: DismissDirection.endToStart,
+      confirmDismiss: (direction) async {
+        return await showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text("Confirm Delete"),
+              content: const Text("Are you sure you want to delete this task?"),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text("Cancel", style: TextStyle(color: AppTheme.textLightColor)),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text("Delete", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+      dismissThresholds: const {
+        DismissDirection.endToStart: 0.6,
+      },
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
@@ -30,7 +55,13 @@ class TaskTile extends StatelessWidget {
           color: Colors.redAccent.withOpacity(0.1),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 24),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 28),
+            Text("Delete", style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
+        ),
       ),
       onDismissed: (_) => onDelete(),
       child: GestureDetector(

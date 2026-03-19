@@ -13,13 +13,14 @@ class NoteProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addNote(String title, String content) async {
+  Future<void> addNote(String title, String content, {bool isLocked = false}) async {
     final now = DateTime.now();
     final newNote = Note(
       title: title,
       content: content,
       createdDate: now,
       modifiedDate: now,
+      isLocked: isLocked,
     );
     await _dbService.insertNote(newNote);
     _notes.insert(0, newNote);
@@ -36,6 +37,18 @@ class NoteProvider with ChangeNotifier {
       _notes[index] = updatedNote;
       // Re-sort by modified date
       _notes.sort((a, b) => b.modifiedDate.compareTo(a.modifiedDate));
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleNoteLock(Note note) async {
+    final updatedNote = note.copyWith(
+      isLocked: !note.isLocked,
+    );
+    await _dbService.updateNote(updatedNote);
+    final index = _notes.indexWhere((n) => n.id == note.id);
+    if (index != -1) {
+      _notes[index] = updatedNote;
       notifyListeners();
     }
   }
