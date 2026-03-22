@@ -19,6 +19,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)
   };
   DateTime _focusedDay = DateTime.now();
+  TimeOfDay? _selectedTime;
 
   void _showCalendar(BuildContext context) {
     showModalBottomSheet(
@@ -132,6 +133,35 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     );
   }
 
+  Future<void> _selectTime(BuildContext context) async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime ?? TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppTheme.primaryColor,
+              onPrimary: Colors.white,
+              onSurface: AppTheme.textColor,
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.primaryColor,
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedTime = picked;
+      });
+    }
+  }
+
   String _getSelectedDaysText() {
     if (_selectedDays.isEmpty) return 'No days selected';
     if (_selectedDays.length == 1) {
@@ -196,6 +226,29 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       trailing: const Icon(Icons.chevron_right_rounded,
                           color: AppTheme.textLightColor),
                     ),
+                    const Divider(height: 32),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.access_time_rounded,
+                          color: AppTheme.primaryColor),
+                      title: const Text('Time (Optional)',
+                          style: TextStyle(
+                              color: AppTheme.textLightColor, fontSize: 14)),
+                      subtitle: Text(
+                        _selectedTime?.format(context) ?? 'No time set',
+                        style: TextStyle(
+                            color: _selectedTime != null ? AppTheme.textColor : AppTheme.textLightColor,
+                            fontSize: 16,
+                            fontWeight: _selectedTime != null ? FontWeight.bold : FontWeight.normal),
+                      ),
+                      onTap: () => _selectTime(context),
+                      trailing: _selectedTime != null 
+                        ? IconButton(
+                            icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                            onPressed: () => setState(() => _selectedTime = null),
+                          )
+                        : const Icon(Icons.chevron_right_rounded, color: AppTheme.textLightColor),
+                    ),
                   ],
                 ),
               ),
@@ -218,6 +271,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       await context.read<TaskProvider>().addTasks(
                             _titleController.text.trim(),
                             _selectedDays.toList(),
+                            time: _selectedTime,
                           );
                       if (mounted) Navigator.pop(context);
                     }

@@ -89,12 +89,28 @@ class TaskTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle: Text(
-              DateFormat('EEE, MMM d').format(task.assignedDate),
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.textLightColor,
-              ),
+            subtitle: Row(
+              children: [
+                Text(
+                  DateFormat('EEE, MMM d').format(task.assignedDate),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textLightColor,
+                  ),
+                ),
+                if (task.hasTime) ...[
+                  const SizedBox(width: 8),
+                  const Icon(Icons.access_time_rounded, size: 12, color: AppTheme.textLightColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    DateFormat('hh:mm a').format(task.assignedDate),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.textLightColor,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

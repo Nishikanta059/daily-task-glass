@@ -10,8 +10,6 @@ class TaskProvider with ChangeNotifier {
   List<Task> get tasks => _tasks;
 
   List<Task> get incompleteTasks {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     return _tasks
         .where((task) => !task.isCompleted)
         .toList()
@@ -28,7 +26,7 @@ class TaskProvider with ChangeNotifier {
             task.assignedDate.month == today.month &&
             task.assignedDate.day == today.day)
         .toList()
-      ..sort((a, b) => a.createdDate.compareTo(b.createdDate));
+      ..sort((a, b) => a.assignedDate.compareTo(b.assignedDate));
   }
 
   List<Task> get completedTasks {
@@ -51,8 +49,20 @@ class TaskProvider with ChangeNotifier {
 
     for (int i = 0; i < _tasks.length; i++) {
       final task = _tasks[i];
-      if (!task.isCompleted && task.assignedDate.isBefore(today)) {
-        final updatedTask = task.copyWith(assignedDate: today);
+      // Only rollover if it's before today AND doesn't have a specific time (or if you want to rollover timed tasks too)
+      // Usually, rollover means "move to today". If it has a time, we might want to keep the time but update the date.
+      if (!task.isCompleted && (task.assignedDate.year < today.year || 
+          (task.assignedDate.year == today.year && task.assignedDate.month < today.month) ||
+          (task.assignedDate.year == today.year && task.assignedDate.month == today.month && task.assignedDate.day < today.day))) {
+        
+        DateTime updatedDate;
+        if (task.hasTime) {
+          updatedDate = DateTime(today.year, today.month, today.day, task.assignedDate.hour, task.assignedDate.minute);
+        } else {
+          updatedDate = today;
+        }
+
+        final updatedTask = task.copyWith(assignedDate: updatedDate);
         await _dbService.updateTask(updatedTask);
         _tasks[i] = updatedTask;
         updated = true;
@@ -64,17 +74,24 @@ class TaskProvider with ChangeNotifier {
     }
   }
 
-  Future<void> addTasks(String input, List<DateTime> assignedDates) async {
+  Future<void> addTasks(String input, List<DateTime> assignedDates, {TimeOfDay? time}) async {
     final titles = input.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty);
     final now = DateTime.now();
 
     for (var date in assignedDates) {
-      final normalizedDate = DateTime(date.year, date.month, date.day);
+      DateTime finalDate;
+      if (time != null) {
+        finalDate = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      } else {
+        finalDate = DateTime(date.year, date.month, date.day);
+      }
+
       for (var title in titles) {
         final newTask = Task(
           title: title,
-          assignedDate: normalizedDate,
+          assignedDate: finalDate,
           createdDate: now,
+          hasTime: time != null,
         );
         await _dbService.insertTask(newTask);
         _tasks.add(newTask);
@@ -123,7 +140,6 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> updateWidget() async {
     final todayTasks = todayIncompleteTasks;
-    // Save more tasks to support scrolling
     for (int i = 0; i < 20; i++) {
       if (i < todayTasks.length) {
         await HomeWidget.saveWidgetData<String>('task_$i', todayTasks[i].title);
@@ -139,7 +155,6 @@ class TaskProvider with ChangeNotifier {
     );
   }
 
-  // Keep for backward compatibility
   Future<void> addTask(String title, DateTime assignedDate) async {
     await addTasks(title, [assignedDate]);
   }

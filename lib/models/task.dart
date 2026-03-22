@@ -7,6 +7,7 @@ class Task {
   final DateTime createdDate;
   final DateTime? completedDate;
   final bool isCompleted;
+  final bool hasTime;
 
   Task({
     String? id,
@@ -15,6 +16,7 @@ class Task {
     required this.createdDate,
     this.completedDate,
     this.isCompleted = false,
+    this.hasTime = false,
   }) : id = id ?? const Uuid().v4();
 
   Task copyWith({
@@ -23,6 +25,7 @@ class Task {
     DateTime? createdDate,
     DateTime? completedDate,
     bool? isCompleted,
+    bool? hasTime,
   }) {
     return Task(
       id: id,
@@ -31,6 +34,7 @@ class Task {
       createdDate: createdDate ?? this.createdDate,
       completedDate: completedDate ?? this.completedDate,
       isCompleted: isCompleted ?? this.isCompleted,
+      hasTime: hasTime ?? this.hasTime,
     );
   }
 
@@ -42,6 +46,7 @@ class Task {
       'createdDate': createdDate.toIso8601String(),
       'completedDate': completedDate?.toIso8601String(),
       'isCompleted': isCompleted ? 1 : 0,
+      'hasTime': hasTime ? 1 : 0,
     };
   }
 
@@ -55,6 +60,7 @@ class Task {
           ? DateTime.parse(map['completedDate'])
           : null,
       isCompleted: map['isCompleted'] == 1,
+      hasTime: map['hasTime'] == 1,
     );
   }
 }

@@ -21,10 +21,10 @@ class DatabaseService {
     String path = join(await getDatabasesPath(), 'daily_task_glass.db');
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute(
-          'CREATE TABLE tasks(id TEXT PRIMARY KEY, title TEXT, assignedDate TEXT, createdDate TEXT, completedDate TEXT, isCompleted INTEGER)',
+          'CREATE TABLE tasks(id TEXT PRIMARY KEY, title TEXT, assignedDate TEXT, createdDate TEXT, completedDate TEXT, isCompleted INTEGER, hasTime INTEGER DEFAULT 0)',
         );
         await db.execute(
           'CREATE TABLE notes(id TEXT PRIMARY KEY, title TEXT, content TEXT, createdDate TEXT, modifiedDate TEXT, isLocked INTEGER DEFAULT 0)',
@@ -38,6 +38,9 @@ class DatabaseService {
         }
         if (oldVersion < 3) {
           await db.execute('ALTER TABLE notes ADD COLUMN isLocked INTEGER DEFAULT 0');
+        }
+        if (oldVersion < 4) {
+          await db.execute('ALTER TABLE tasks ADD COLUMN hasTime INTEGER DEFAULT 0');
         }
       },
     );
