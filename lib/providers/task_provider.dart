@@ -64,19 +64,21 @@ class TaskProvider with ChangeNotifier {
     }
   }
 
-  Future<void> addTasks(String input, DateTime assignedDate) async {
+  Future<void> addTasks(String input, List<DateTime> assignedDates) async {
     final titles = input.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty);
-    final date = DateTime(assignedDate.year, assignedDate.month, assignedDate.day);
     final now = DateTime.now();
 
-    for (var title in titles) {
-      final newTask = Task(
-        title: title,
-        assignedDate: date,
-        createdDate: now,
-      );
-      await _dbService.insertTask(newTask);
-      _tasks.add(newTask);
+    for (var date in assignedDates) {
+      final normalizedDate = DateTime(date.year, date.month, date.day);
+      for (var title in titles) {
+        final newTask = Task(
+          title: title,
+          assignedDate: normalizedDate,
+          createdDate: now,
+        );
+        await _dbService.insertTask(newTask);
+        _tasks.add(newTask);
+      }
     }
     await updateWidget();
     notifyListeners();
@@ -139,6 +141,6 @@ class TaskProvider with ChangeNotifier {
 
   // Keep for backward compatibility
   Future<void> addTask(String title, DateTime assignedDate) async {
-    await addTasks(title, assignedDate);
+    await addTasks(title, [assignedDate]);
   }
 }

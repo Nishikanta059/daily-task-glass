@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:table_calendar/table_calendar.dart';
 import '../providers/task_provider.dart';
 import '../widgets/glass_card.dart';
 import '../theme/app_theme.dart';
@@ -14,20 +15,129 @@ class AddTaskScreen extends StatefulWidget {
 
 class _AddTaskScreenState extends State<AddTaskScreen> {
   final _titleController = TextEditingController();
-  DateTime _selectedDate = DateTime.now();
+  final Set<DateTime> _selectedDays = {
+    DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)
+  };
+  DateTime _focusedDay = DateTime.now();
 
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+  void _showCalendar(BuildContext context) {
+    showModalBottomSheet(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Colors.white.withOpacity(0.95),
+                  Colors.white.withOpacity(0.9),
+                ],
+              ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border.all(color: Colors.white.withOpacity(0.2)),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 20),
+                  decoration: BoxDecoration(
+                    color: AppTheme.textLightColor.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const Text(
+                  'Select Days',
+                  style: TextStyle(
+                    color: AppTheme.textColor,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TableCalendar(
+                  firstDay: DateTime.now().subtract(const Duration(days: 365)),
+                  lastDay: DateTime.now().add(const Duration(days: 365 * 2)),
+                  focusedDay: _focusedDay,
+                  calendarFormat: CalendarFormat.month,
+                  headerStyle: const HeaderStyle(
+                    formatButtonVisible: false,
+                    titleCentered: true,
+                    titleTextStyle: TextStyle(
+                        color: AppTheme.textColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold),
+                  ),
+                  calendarStyle: const CalendarStyle(
+                    selectedDecoration: BoxDecoration(
+                      color: AppTheme.primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                    todayDecoration: BoxDecoration(
+                      color: Colors.transparent,
+                      shape: BoxShape.circle,
+                      border: Border.fromBorderSide(
+                          BorderSide(color: AppTheme.primaryColor, width: 1)),
+                    ),
+                    todayTextStyle: TextStyle(color: AppTheme.primaryColor),
+                    defaultTextStyle: TextStyle(color: AppTheme.textColor),
+                    weekendTextStyle: TextStyle(color: Colors.redAccent),
+                  ),
+                  selectedDayPredicate: (day) {
+                    return _selectedDays.any((selectedDay) =>
+                        isSameDay(selectedDay, day));
+                  },
+                  onDaySelected: (selectedDay, focusedDay) {
+                    setModalState(() {
+                      _focusedDay = focusedDay;
+                      final normalizedDay = DateTime(
+                          selectedDay.year, selectedDay.month, selectedDay.day);
+                      if (_selectedDays.any((d) => isSameDay(d, normalizedDay))) {
+                        if (_selectedDays.length > 1) {
+                          _selectedDays.removeWhere((d) => isSameDay(d, normalizedDay));
+                        }
+                      } else {
+                        _selectedDays.add(normalizedDay);
+                      }
+                    });
+                    setState(() {}); // Update the main screen UI
+                  },
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15)),
+                    ),
+                    child: const Text('Done', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ),
+          );
+        },
+      ),
     );
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-      });
+  }
+
+  String _getSelectedDaysText() {
+    if (_selectedDays.isEmpty) return 'No days selected';
+    if (_selectedDays.length == 1) {
+      return DateFormat('EEEE, MMM dd').format(_selectedDays.first);
     }
+    return '${_selectedDays.length} days selected';
   }
 
   @override
@@ -52,12 +162,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   children: [
                     TextField(
                       controller: _titleController,
-                      style: const TextStyle(color: AppTheme.textColor, fontSize: 18, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: AppTheme.textColor,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                         hintText: 'What needs to be done?',
-                        hintStyle: TextStyle(color: AppTheme.textLightColor.withOpacity(0.5)),
+                        hintStyle: TextStyle(
+                            color: AppTheme.textLightColor.withOpacity(0.5)),
                         border: InputBorder.none,
-                        prefixIcon: const Icon(Icons.edit_note_rounded, color: AppTheme.primaryColor),
+                        prefixIcon: const Icon(Icons.edit_note_rounded,
+                            color: AppTheme.primaryColor),
                         fillColor: Colors.transparent,
                       ),
                       autofocus: true,
@@ -65,14 +180,21 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     const Divider(height: 32),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.calendar_month_rounded, color: AppTheme.primaryColor),
-                      title: const Text('Assigned Date', style: TextStyle(color: AppTheme.textLightColor, fontSize: 14)),
+                      leading: const Icon(Icons.calendar_month_rounded,
+                          color: AppTheme.primaryColor),
+                      title: const Text('Assigned Days',
+                          style: TextStyle(
+                              color: AppTheme.textLightColor, fontSize: 14)),
                       subtitle: Text(
-                        DateFormat('EEEE, MMM dd, yyyy').format(_selectedDate),
-                        style: const TextStyle(color: AppTheme.textColor, fontSize: 16, fontWeight: FontWeight.bold),
+                        _getSelectedDaysText(),
+                        style: const TextStyle(
+                            color: AppTheme.textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold),
                       ),
-                      onTap: () => _selectDate(context),
-                      trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.textLightColor),
+                      onTap: () => _showCalendar(context),
+                      trailing: const Icon(Icons.chevron_right_rounded,
+                          color: AppTheme.textLightColor),
                     ),
                   ],
                 ),
@@ -85,15 +207,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20)),
                     elevation: 8,
                     shadowColor: AppTheme.primaryColor.withOpacity(0.4),
                   ),
                   onPressed: () async {
-                    if (_titleController.text.trim().isNotEmpty) {
-                      await context.read<TaskProvider>().addTask(
+                    if (_titleController.text.trim().isNotEmpty &&
+                        _selectedDays.isNotEmpty) {
+                      await context.read<TaskProvider>().addTasks(
                             _titleController.text.trim(),
-                            _selectedDate,
+                            _selectedDays.toList(),
                           );
                       if (mounted) Navigator.pop(context);
                     }
