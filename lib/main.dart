@@ -5,6 +5,7 @@ import 'providers/task_provider.dart';
 import 'providers/note_provider.dart';
 import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
+import 'services/notification_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundCallback(Uri? uri) async {
@@ -35,6 +36,11 @@ Future<void> backgroundCallback(Uri? uri) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Notification Service
+  final notificationService = NotificationService();
+  await notificationService.init();
+  await notificationService.requestPermissions();
   
   // Register the background callback for widget interactions
   await HomeWidget.registerBackgroundCallback(backgroundCallback);

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
+import '../services/notification_service.dart';
 
 class TaskProvider with ChangeNotifier {
   List<Task> _tasks = [];
   final DatabaseService _dbService = DatabaseService();
+  final NotificationService _notificationService = NotificationService();
 
   List<Task> get tasks => _tasks;
 
@@ -49,8 +51,6 @@ class TaskProvider with ChangeNotifier {
 
     for (int i = 0; i < _tasks.length; i++) {
       final task = _tasks[i];
-      // Only rollover if it's before today AND doesn't have a specific time (or if you want to rollover timed tasks too)
-      // Usually, rollover means "move to today". If it has a time, we might want to keep the time but update the date.
       if (!task.isCompleted && (task.assignedDate.year < today.year || 
           (task.assignedDate.year == today.year && task.assignedDate.month < today.month) ||
           (task.assignedDate.year == today.year && task.assignedDate.month == today.month && task.assignedDate.day < today.day))) {
@@ -65,6 +65,12 @@ class TaskProvider with ChangeNotifier {
         final updatedTask = task.copyWith(assignedDate: updatedDate);
         await _dbService.updateTask(updatedTask);
         _tasks[i] = updatedTask;
+        
+        // Reschedule notification for the rolled over task
+        if (updatedTask.hasTime) {
+          await _notificationService.scheduleTaskNotification(updatedTask);
+        }
+        
         updated = true;
       }
     }
@@ -95,6 +101,11 @@ class TaskProvider with ChangeNotifier {
         );
         await _dbService.insertTask(newTask);
         _tasks.add(newTask);
+        
+        // Schedule notification if it has time
+        if (newTask.hasTime) {
+          await _notificationService.scheduleTaskNotification(newTask);
+        }
       }
     }
     await updateWidget();
@@ -110,21 +121,42 @@ class TaskProvider with ChangeNotifier {
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = updatedTask;
+      
+      // Update notification status
+      if (updatedTask.isCompleted) {
+        await _notificationService.cancelTaskNotification(updatedTask);
+      } else if (updatedTask.hasTime) {
+        await _notificationService.scheduleTaskNotification(updatedTask);
+      }
+      
       await updateWidget();
       notifyListeners();
     }
   }
 
   Future<void> deleteTask(String id) async {
+    final task = _tasks.firstWhere((t) => t.id == id);
     await _dbService.deleteTask(id);
     _tasks.removeWhere((task) => task.id == id);
+    
+    // Cancel notification
+    await _notificationService.cancelTaskNotification(task);
+    
     await updateWidget();
     notifyListeners();
   }
 
   Future<void> clearHistory() async {
+    final completed = _tasks.where((task) => task.isCompleted).toList();
     await _dbService.clearCompletedTasks();
     _tasks.removeWhere((task) => task.isCompleted);
+    
+    // Notifications for completed tasks should already be cancelled, 
+    // but we can ensure they are gone.
+    for (var task in completed) {
+      await _notificationService.cancelTaskNotification(task);
+    }
+    
     notifyListeners();
   }
 
@@ -133,6 +165,14 @@ class TaskProvider with ChangeNotifier {
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = task;
+      
+      // Reschedule notification
+      if (task.hasTime && !task.isCompleted) {
+        await _notificationService.scheduleTaskNotification(task);
+      } else {
+        await _notificationService.cancelTaskNotification(task);
+      }
+      
       await updateWidget();
       notifyListeners();
     }
