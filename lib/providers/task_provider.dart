@@ -135,12 +135,27 @@ class TaskProvider with ChangeNotifier {
   }
 
   Future<void> deleteTask(String id) async {
-    final task = _tasks.firstWhere((t) => t.id == id);
-    await _dbService.deleteTask(id);
-    _tasks.removeWhere((task) => task.id == id);
+    final taskIndex = _tasks.indexWhere((t) => t.id == id);
+    if (taskIndex != -1) {
+      final task = _tasks[taskIndex];
+      await _dbService.deleteTask(id);
+      _tasks.removeAt(taskIndex);
+      await _notificationService.cancelTaskNotification(task);
+      await updateWidget();
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteTasks(List<String> ids) async {
+    final setIds = ids.toSet();
+    final tasksToRemove = _tasks.where((t) => setIds.contains(t.id)).toList();
     
-    // Cancel notification
-    await _notificationService.cancelTaskNotification(task);
+    for (var task in tasksToRemove) {
+      await _dbService.deleteTask(task.id);
+      await _notificationService.cancelTaskNotification(task);
+    }
+    
+    _tasks.removeWhere((t) => setIds.contains(t.id));
     
     await updateWidget();
     notifyListeners();
@@ -151,8 +166,6 @@ class TaskProvider with ChangeNotifier {
     await _dbService.clearCompletedTasks();
     _tasks.removeWhere((task) => task.isCompleted);
     
-    // Notifications for completed tasks should already be cancelled, 
-    // but we can ensure they are gone.
     for (var task in completed) {
       await _notificationService.cancelTaskNotification(task);
     }
