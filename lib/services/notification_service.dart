@@ -62,6 +62,26 @@ class NotificationService {
     );
   }
 
+  Future<void> showTestNotification() async {
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+      'test_channel',
+      'Test Notifications',
+      channelDescription: 'Used for testing notifications in settings',
+      importance: Importance.max,
+      priority: Priority.high,
+    );
+    const NotificationDetails platformChannelSpecifics =
+        NotificationDetails(android: androidPlatformChannelSpecifics);
+    
+    await _notificationsPlugin.show(
+      id: 0,
+      title: 'Test Notification',
+      body: 'It works! Your reminders are set up correctly.',
+      notificationDetails: platformChannelSpecifics,
+    );
+  }
+
   Future<void> cancelTaskNotification(Task task) async {
     await _notificationsPlugin.cancel(id: task.id.hashCode);
   }

@@ -15,6 +15,8 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: BackdropFilter(
@@ -22,10 +24,12 @@ class GlassCard extends StatelessWidget {
         child: Container(
           padding: padding ?? const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.7),
+            color: isDark 
+                ? Colors.white.withOpacity(0.05) 
+                : Colors.white.withOpacity(0.7),
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(
-              color: Colors.white.withOpacity(0.3),
+              color: isDark ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3),
               width: 1.5,
             ),
           ),

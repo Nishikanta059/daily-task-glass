@@ -22,6 +22,9 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   TimeOfDay? _selectedTime;
 
   void _showCalendar(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -30,16 +33,9 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         builder: (context, setModalState) {
           return Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(0.95),
-                  Colors.white.withOpacity(0.9),
-                ],
-              ),
+              color: isDark ? AppTheme.darkSurfaceColor : Colors.white,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
+              border: Border.all(color: Colors.white.withOpacity(0.1)),
             ),
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -50,14 +46,14 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
-                    color: AppTheme.textLightColor.withOpacity(0.3),
+                    color: (isDark ? Colors.white : Colors.black).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const Text(
+                Text(
                   'Select Days',
                   style: TextStyle(
-                    color: AppTheme.textColor,
+                    color: isDark ? AppTheme.darkTextColor : AppTheme.textColor,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -68,15 +64,17 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   lastDay: DateTime.now().add(const Duration(days: 365 * 2)),
                   focusedDay: _focusedDay,
                   calendarFormat: CalendarFormat.month,
-                  headerStyle: const HeaderStyle(
+                  headerStyle: HeaderStyle(
                     formatButtonVisible: false,
                     titleCentered: true,
                     titleTextStyle: TextStyle(
-                        color: AppTheme.textColor,
+                        color: isDark ? AppTheme.darkTextColor : AppTheme.textColor,
                         fontSize: 16,
                         fontWeight: FontWeight.bold),
+                    leftChevronIcon: Icon(Icons.chevron_left, color: colorScheme.primary),
+                    rightChevronIcon: Icon(Icons.chevron_right, color: colorScheme.primary),
                   ),
-                  calendarStyle: const CalendarStyle(
+                  calendarStyle: CalendarStyle(
                     selectedDecoration: BoxDecoration(
                       color: AppTheme.primaryColor,
                       shape: BoxShape.circle,
@@ -87,9 +85,10 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       border: Border.fromBorderSide(
                           BorderSide(color: AppTheme.primaryColor, width: 1)),
                     ),
-                    todayTextStyle: TextStyle(color: AppTheme.primaryColor),
-                    defaultTextStyle: TextStyle(color: AppTheme.textColor),
-                    weekendTextStyle: TextStyle(color: Colors.redAccent),
+                    todayTextStyle: const TextStyle(color: AppTheme.primaryColor),
+                    defaultTextStyle: TextStyle(color: isDark ? AppTheme.darkTextColor : AppTheme.textColor),
+                    weekendTextStyle: const TextStyle(color: Colors.redAccent),
+                    outsideTextStyle: TextStyle(color: (isDark ? Colors.white : Colors.black).withOpacity(0.3)),
                   ),
                   selectedDayPredicate: (day) {
                     return _selectedDays.any((selectedDay) =>
@@ -118,10 +117,11 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     onPressed: () => Navigator.pop(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryColor,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15)),
                     ),
-                    child: const Text('Done', style: TextStyle(color: Colors.white)),
+                    child: const Text('Done', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -134,16 +134,19 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   }
 
   Future<void> _selectTime(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: _selectedTime ?? TimeOfDay.now(),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: AppTheme.primaryColor,
               primary: AppTheme.primaryColor,
               onPrimary: Colors.white,
-              onSurface: AppTheme.textColor,
+              onSurface: isDark ? AppTheme.darkTextColor : AppTheme.textColor,
+              brightness: isDark ? Brightness.dark : Brightness.light,
             ),
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
@@ -172,8 +175,12 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
-      decoration: AppTheme.mainGradient(),
+      decoration: AppTheme.mainGradient(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -192,14 +199,14 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   children: [
                     TextField(
                       controller: _titleController,
-                      style: const TextStyle(
-                          color: AppTheme.textColor,
+                      style: TextStyle(
+                          color: isDark ? AppTheme.darkTextColor : AppTheme.textColor,
                           fontSize: 18,
                           fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
                         hintText: 'What needs to be done?',
                         hintStyle: TextStyle(
-                            color: AppTheme.textLightColor.withOpacity(0.5)),
+                            color: (isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor).withOpacity(0.5)),
                         border: InputBorder.none,
                         prefixIcon: const Icon(Icons.edit_note_rounded,
                             color: AppTheme.primaryColor),
@@ -207,37 +214,39 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       ),
                       autofocus: true,
                     ),
-                    const Divider(height: 32),
+                    Divider(height: 32, color: colorScheme.onSurface.withOpacity(0.1)),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.calendar_month_rounded,
                           color: AppTheme.primaryColor),
-                      title: const Text('Assigned Days',
+                      title: Text('Assigned Days',
                           style: TextStyle(
-                              color: AppTheme.textLightColor, fontSize: 14)),
+                              color: isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor, fontSize: 14)),
                       subtitle: Text(
                         _getSelectedDaysText(),
-                        style: const TextStyle(
-                            color: AppTheme.textColor,
+                        style: TextStyle(
+                            color: isDark ? AppTheme.darkTextColor : AppTheme.textColor,
                             fontSize: 16,
                             fontWeight: FontWeight.bold),
                       ),
                       onTap: () => _showCalendar(context),
-                      trailing: const Icon(Icons.chevron_right_rounded,
-                          color: AppTheme.textLightColor),
+                      trailing: Icon(Icons.chevron_right_rounded,
+                          color: isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor),
                     ),
-                    const Divider(height: 32),
+                    Divider(height: 32, color: colorScheme.onSurface.withOpacity(0.1)),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.access_time_rounded,
                           color: AppTheme.primaryColor),
-                      title: const Text('Time (Optional)',
+                      title: Text('Time (Optional)',
                           style: TextStyle(
-                              color: AppTheme.textLightColor, fontSize: 14)),
+                              color: isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor, fontSize: 14)),
                       subtitle: Text(
                         _selectedTime?.format(context) ?? 'No time set',
                         style: TextStyle(
-                            color: _selectedTime != null ? AppTheme.textColor : AppTheme.textLightColor,
+                            color: _selectedTime != null 
+                                ? (isDark ? AppTheme.darkTextColor : AppTheme.textColor) 
+                                : (isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor),
                             fontSize: 16,
                             fontWeight: _selectedTime != null ? FontWeight.bold : FontWeight.normal),
                       ),
@@ -247,7 +256,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                             icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
                             onPressed: () => setState(() => _selectedTime = null),
                           )
-                        : const Icon(Icons.chevron_right_rounded, color: AppTheme.textLightColor),
+                        : Icon(Icons.chevron_right_rounded, color: isDark ? AppTheme.darkTextLightColor : AppTheme.textLightColor),
                     ),
                   ],
                 ),

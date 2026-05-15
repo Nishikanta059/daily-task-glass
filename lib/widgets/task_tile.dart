@@ -19,6 +19,10 @@ class TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Dismissible(
       key: Key(task.id),
       direction: DismissDirection.endToStart,
@@ -27,13 +31,15 @@ class TaskTile extends StatelessWidget {
           context: context,
           builder: (BuildContext context) {
             return AlertDialog(
+              backgroundColor: colorScheme.surface,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Text("Confirm Delete"),
               content: const Text("Are you sure you want to delete this task?"),
               actions: <Widget>[
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text("Cancel", style: TextStyle(color: AppTheme.textLightColor)),
+                  child: Text("Cancel", style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(true),
@@ -69,9 +75,11 @@ class TaskTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: AppTheme.glassDecoration().copyWith(
+          decoration: AppTheme.glassDecoration(context).copyWith(
             borderRadius: BorderRadius.circular(16),
-            color: task.isCompleted ? Colors.white.withOpacity(0.4) : Colors.white.withOpacity(0.8),
+            color: task.isCompleted 
+                ? (isDark ? colorScheme.surface.withOpacity(0.4) : Colors.white.withOpacity(0.4))
+                : (isDark ? colorScheme.surface.withOpacity(0.8) : Colors.white.withOpacity(0.8)),
           ),
           child: ListTile(
             dense: true,
@@ -85,7 +93,9 @@ class TaskTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                color: task.isCompleted ? AppTheme.textLightColor : AppTheme.textColor,
+                color: task.isCompleted 
+                    ? theme.textTheme.bodyMedium?.color 
+                    : theme.textTheme.bodyLarge?.color,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -93,20 +103,20 @@ class TaskTile extends StatelessWidget {
               children: [
                 Text(
                   DateFormat('EEE, MMM d').format(task.assignedDate),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textLightColor,
+                    color: theme.textTheme.bodyMedium?.color,
                   ),
                 ),
                 if (task.hasTime) ...[
                   const SizedBox(width: 8),
-                  const Icon(Icons.access_time_rounded, size: 12, color: AppTheme.textLightColor),
+                  Icon(Icons.access_time_rounded, size: 12, color: theme.textTheme.bodyMedium?.color),
                   const SizedBox(width: 4),
                   Text(
                     DateFormat('hh:mm a').format(task.assignedDate),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textLightColor,
+                      color: theme.textTheme.bodyMedium?.color,
                     ),
                   ),
                 ],
@@ -127,6 +137,9 @@ class _ModernCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return GestureDetector(
       onTap: () => onChanged(!value),
       child: AnimatedContainer(
@@ -135,11 +148,11 @@ class _ModernCheckbox extends StatelessWidget {
         height: 24,
         decoration: BoxDecoration(
           gradient: value 
-            ? const LinearGradient(colors: [AppTheme.primaryColor, AppTheme.secondaryColor])
+            ? LinearGradient(colors: [colorScheme.primary, colorScheme.secondary])
             : null,
-          color: value ? null : Colors.white,
+          color: value ? null : (theme.brightness == Brightness.dark ? Colors.black26 : Colors.white),
           borderRadius: BorderRadius.circular(6),
-          border: value ? null : Border.all(color: AppTheme.primaryColor.withOpacity(0.2), width: 1.5),
+          border: value ? null : Border.all(color: colorScheme.primary.withOpacity(0.2), width: 1.5),
         ),
         child: value
             ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)

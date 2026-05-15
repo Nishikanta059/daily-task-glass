@@ -1,10 +1,11 @@
-package com.example.untitled
+package com.pcool.dailytaskglass
 
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import android.net.Uri
+import com.pcool.dailytaskglass.R
 
 class TaskWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory {
@@ -20,11 +21,12 @@ class TaskWidgetFactory(private val context: Context) : RemoteViewsService.Remot
     override fun onDataSetChanged() {
         val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
         tasks.clear()
+        // We look for tasks stored by the Flutter side
         for (i in 0 until 20) { 
             val title = prefs.getString("task_$i", "") ?: ""
             val id = prefs.getString("id_$i", "") ?: ""
             if (title.isNotEmpty() && id.isNotEmpty()) {
-                tasks.add(Pair(id, title))
+                tasks.add(id to title)
             }
         }
     }
@@ -36,25 +38,22 @@ class TaskWidgetFactory(private val context: Context) : RemoteViewsService.Remot
     override fun getCount(): Int = tasks.size
 
     override fun getViewAt(position: Int): RemoteViews {
-        if (position >= tasks.size) return RemoteViews(context.packageName, R.layout.widget_item)
+        val views = RemoteViews(context.packageName, R.layout.widget_item)
+        
+        if (position >= tasks.size) return views
         
         val task = tasks[position]
-        val views = RemoteViews(context.packageName, R.layout.widget_item)
         views.setTextViewText(R.id.widget_item_text, task.second)
 
-        // Ensure the checkbox shows as "off" for all tasks in the list (since we only show incomplete ones)
+        // Default to unchecked icon for the widget list
         views.setImageViewResource(R.id.widget_item_checkbox, R.drawable.widget_checkbox_off)
 
-        // Set up the click intent for this specific item
-        // The URI must be unique for each item to ensure PendingIntent correctly carries the data
+        // Unique URI ensures the PendingIntent is treated as distinct for each task
         val fillInIntent = Intent().apply {
-            data = Uri.parse("homeWidgetExample://complete?id=${task.first}")
+            data = Uri.parse("dailyTaskGlass://complete?id=${task.first}")
         }
         
-        // Apply to the root and components to ensure the click is caught
         views.setOnClickFillInIntent(R.id.widget_item_root, fillInIntent)
-        views.setOnClickFillInIntent(R.id.widget_item_checkbox, fillInIntent)
-        views.setOnClickFillInIntent(R.id.widget_item_text, fillInIntent)
 
         return views
     }

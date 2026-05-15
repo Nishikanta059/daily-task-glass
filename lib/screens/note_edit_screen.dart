@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/note.dart';
 import '../providers/note_provider.dart';
@@ -35,6 +36,32 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     super.dispose();
   }
 
+  void _copyToClipboard() {
+    final title = _titleController.text.trim();
+    final content = _contentController.text.trim();
+    
+    if (title.isEmpty && content.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Note is empty')),
+      );
+      return;
+    }
+
+    String fullText = title.isNotEmpty ? '$title\n\n$content' : content;
+    
+    Clipboard.setData(ClipboardData(text: fullText)).then((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Note copied to clipboard'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
+  }
+
   void _saveNote() {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
@@ -53,8 +80,6 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
         isLocked: _isLocked,
       ));
     } else {
-      // For new notes, we need to add a way to set isLocked in the provider too
-      // or just update it after creation. Let's update NoteProvider.addNote
       provider.addNote(title, content, isLocked: _isLocked);
     }
 
@@ -70,17 +95,30 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Container(
-      decoration: AppTheme.mainGradient(),
+      decoration: AppTheme.mainGradient(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: Text(_isEditing ? 'Edit Note' : 'New Note'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => Navigator.pop(context),
+          ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.copy_rounded, size: 22),
+              tooltip: 'Copy Note',
+              onPressed: _copyToClipboard,
+            ),
             IconButton(
               icon: Icon(
                 _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
-                color: _isLocked ? AppTheme.primaryColor : null,
+                color: _isLocked ? colorScheme.primary : null,
+                size: 22,
               ),
               onPressed: () {
                 setState(() {
@@ -96,15 +134,20 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
             ),
             if (_isEditing)
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+                icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
                 onPressed: () {
                   showDialog(
                     context: context,
                     builder: (context) => AlertDialog(
+                      backgroundColor: colorScheme.surface,
+                      surfaceTintColor: Colors.transparent,
                       title: const Text('Delete Note'),
                       content: const Text('Are you sure you want to delete this note?'),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context), 
+                          child: Text('Cancel', style: TextStyle(color: theme.textTheme.bodyMedium?.color))
+                        ),
                         TextButton(onPressed: () {
                           Navigator.pop(context);
                           _deleteNote();
@@ -115,7 +158,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                 },
               ),
             IconButton(
-              icon: const Icon(Icons.check_rounded),
+              icon: Icon(Icons.check_rounded, size: 26, color: colorScheme.primary),
               onPressed: _saveNote,
             ),
           ],
@@ -133,7 +176,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                 ),
                 maxLines: 1,
               ),
-              const Divider(),
+              Divider(color: colorScheme.onSurface.withOpacity(0.1)),
               Expanded(
                 child: TextField(
                   controller: _contentController,

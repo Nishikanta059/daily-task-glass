@@ -5,8 +5,10 @@ import '../widgets/task_tile.dart';
 import 'add_task_screen.dart';
 import 'history_screen.dart';
 import 'notes_screen.dart';
+import 'info_screen.dart';
 import '../theme/app_theme.dart';
 import 'package:intl/intl.dart';
+import '../services/notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,9 +22,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future.microtask(
-      () => Provider.of<TaskProvider>(context, listen: false).fetchTasks(),
-    );
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Provider.of<TaskProvider>(context, listen: false).fetchTasks();
+      await NotificationService().requestPermissions();
+    });
   }
 
   @override
@@ -40,21 +44,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Container(
-      decoration: AppTheme.mainGradient(),
+      decoration: AppTheme.mainGradient(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: const Text('Daily Tasks', style: TextStyle(fontSize: 24)),
           toolbarHeight: 56,
+          leading: IconButton(
+            icon: Icon(Icons.info_outline_rounded, color: colorScheme.primary),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const InfoScreen()),
+            ),
+          ),
           actions: [
             IconButton(
               visualDensity: VisualDensity.compact,
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withOpacity(0.5),
+                backgroundColor: colorScheme.surface.withOpacity(0.5),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
-              icon: const Icon(Icons.note_alt_rounded, color: AppTheme.primaryColor, size: 22),
+              icon: Icon(Icons.note_alt_rounded, color: colorScheme.primary, size: 22),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const NotesScreen()),
@@ -66,10 +79,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: IconButton(
                 visualDensity: VisualDensity.compact,
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withOpacity(0.5),
+                  backgroundColor: colorScheme.surface.withOpacity(0.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                icon: const Icon(Icons.history_rounded, color: AppTheme.primaryColor, size: 22),
+                icon: Icon(Icons.history_rounded, color: colorScheme.primary, size: 22),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const HistoryScreen()),
@@ -90,16 +103,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.5),
+                        color: colorScheme.surface.withOpacity(0.5),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.auto_awesome_rounded, size: 60, color: AppTheme.primaryColor),
+                      child: Icon(Icons.auto_awesome_rounded, size: 60, color: colorScheme.primary),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'All caught up!',
                       style: TextStyle(
-                        color: AppTheme.textColor,
+                        color: Theme.of(context).textTheme.titleLarge?.color,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -134,10 +147,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                       child: Text(
                         headerText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.primaryColor,
+                          color: colorScheme.primary,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -179,10 +192,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _showEditTaskDialog(BuildContext context, dynamic task) {
     final controller = TextEditingController(text: task.title);
+    final colorScheme = Theme.of(context).colorScheme;
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -193,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           decoration: InputDecoration(
             hintText: 'Task Title',
             filled: true,
-            fillColor: AppTheme.backgroundColor,
+            fillColor: colorScheme.brightness == Brightness.light ? AppTheme.backgroundColor : Colors.black26,
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
@@ -202,7 +217,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.textLightColor, fontSize: 14)),
+            child: Text(
+              'Cancel', 
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyMedium?.color, 
+                fontSize: 14
+              )
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -214,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
+              backgroundColor: colorScheme.primary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

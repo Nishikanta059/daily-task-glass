@@ -72,13 +72,20 @@ class _NotesScreenState extends State<NotesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+
     return Container(
-      decoration: AppTheme.mainGradient(),
+      decoration: AppTheme.mainGradient(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: const Text('My Notes', style: TextStyle(fontSize: 24)),
           toolbarHeight: 56,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => Navigator.pop(context),
+          ),
         ),
         body: Consumer<NoteProvider>(
           builder: (context, provider, child) {
@@ -92,24 +99,24 @@ class _NotesScreenState extends State<NotesScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.5),
+                        color: colorScheme.surface.withOpacity(0.5),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.note_alt_rounded, size: 60, color: AppTheme.primaryColor),
+                      child: Icon(Icons.note_alt_rounded, size: 60, color: colorScheme.primary),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'No notes yet',
                       style: TextStyle(
-                        color: AppTheme.textColor,
+                        color: theme.textTheme.titleLarge?.color,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Tap + to write something down',
-                      style: TextStyle(color: AppTheme.textLightColor),
+                      style: TextStyle(color: theme.textTheme.bodyMedium?.color),
                     ),
                   ],
                 ),
@@ -155,14 +162,18 @@ class _NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.7),
+          color: isDark ? colorScheme.surface.withOpacity(0.8) : Colors.white.withOpacity(0.7),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(color: isDark ? Colors.white10 : Colors.white, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
@@ -182,15 +193,15 @@ class _NoteCard extends StatelessWidget {
                     note.title.isEmpty ? 'No Title' : note.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
-                      color: AppTheme.textColor,
+                      color: theme.textTheme.titleLarge?.color,
                     ),
                   ),
                 ),
                 if (note.isLocked)
-                  const Icon(Icons.lock_rounded, size: 16, color: AppTheme.textLightColor),
+                  Icon(Icons.lock_rounded, size: 16, color: theme.textTheme.bodyMedium?.color),
               ],
             ),
             const SizedBox(height: 8),
@@ -200,16 +211,16 @@ class _NoteCard extends StatelessWidget {
                       child: Icon(
                         Icons.lock_outline_rounded,
                         size: 40,
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: colorScheme.primary.withOpacity(0.3),
                       ),
                     )
                   : Text(
                       note.content,
                       maxLines: 5,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppTheme.textColor,
+                        color: theme.textTheme.bodyLarge?.color,
                         height: 1.3,
                       ),
                     ),
@@ -217,9 +228,9 @@ class _NoteCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               DateFormat('MMM d, yyyy').format(note.modifiedDate),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.textLightColor,
+                color: theme.textTheme.bodyMedium?.color,
                 fontWeight: FontWeight.w500,
               ),
             ),

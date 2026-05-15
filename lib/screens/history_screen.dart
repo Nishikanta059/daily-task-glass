@@ -8,15 +8,18 @@ class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
   void _showDeleteConfirmation(BuildContext context, TaskProvider provider) {
+    final colorScheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         title: const Text('Clear History'),
         content: const Text('Are you sure you want to delete all completed tasks? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel', style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color)),
           ),
           TextButton(
             onPressed: () {
@@ -33,8 +36,12 @@ class HistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
-      decoration: AppTheme.mainGradient(),
+      decoration: AppTheme.mainGradient(context),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -68,24 +75,24 @@ class HistoryScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.5),
+                        color: colorScheme.surface.withOpacity(0.5),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.history_rounded, size: 80, color: AppTheme.primaryColor),
+                      child: Icon(Icons.history_rounded, size: 80, color: colorScheme.primary),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
+                    Text(
                       'No history yet',
                       style: TextStyle(
-                        color: AppTheme.textColor,
+                        color: theme.textTheme.titleLarge?.color,
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Completed tasks will appear here.',
-                      style: TextStyle(color: AppTheme.textLightColor, fontSize: 16),
+                      style: TextStyle(color: theme.textTheme.bodyMedium?.color, fontSize: 16),
                     ),
                   ],
                 ),
@@ -118,10 +125,10 @@ class HistoryScreen extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                       child: Text(
                         headerText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.primaryColor,
+                          color: colorScheme.primary,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -129,7 +136,7 @@ class HistoryScreen extends StatelessWidget {
                     ...dayTasks.map((task) => Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.4),
+                        color: isDark ? colorScheme.surface.withOpacity(0.4) : Colors.white.withOpacity(0.4),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ListTile(
@@ -138,15 +145,15 @@ class HistoryScreen extends StatelessWidget {
                         leading: const Icon(Icons.check_circle_outline_rounded, color: Colors.green, size: 20),
                         title: Text(
                           task.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             decoration: TextDecoration.lineThrough,
-                            color: AppTheme.textLightColor,
+                            color: theme.textTheme.bodyMedium?.color,
                           ),
                         ),
                         subtitle: Text(
                           'Completed at ${DateFormat('jm').format(task.completedDate!)}',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.textLightColor),
+                          style: TextStyle(fontSize: 11, color: theme.textTheme.bodyMedium?.color),
                         ),
                       ),
                     )),
