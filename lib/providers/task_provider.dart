@@ -3,11 +3,13 @@ import 'package:home_widget/home_widget.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
+import '../services/firestore_service.dart';
 
 class TaskProvider with ChangeNotifier {
   List<Task> _tasks = [];
   final DatabaseService _dbService = DatabaseService();
   final NotificationService _notificationService = NotificationService();
+  final FirestoreService _firestoreService = FirestoreService();
 
   List<Task> get tasks => _tasks;
 
@@ -210,5 +212,11 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> addTask(String title, DateTime assignedDate) async {
     await addTasks(title, [assignedDate]);
+  }
+
+  Future<void> uploadLocalDataToFirestore() async {
+    for (var task in _tasks) {
+      await _firestoreService.syncTask(task);
+    }
   }
 }

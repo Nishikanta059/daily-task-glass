@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "675789180638",
+    "project_id": "to-do-glass",
+    "storage_bucket": "to-do-glass.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675789180638:android:f59336e3e844060e513c4f",
+        "android_client_info": {
+          "package_name": "com.pcool.dailytaskglass"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "675789180638-tl5rvc22iur5oaft860tcsfnh1q3m534.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCVuuop0LvHYbjCRVOPnSSknGzsqh_FvnI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "675789180638-tl5rvc22iur5oaft860tcsfnh1q3m534.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

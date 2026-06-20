@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/note.dart';
 import '../services/database_service.dart';
+import '../services/firestore_service.dart';
 
 class NoteProvider with ChangeNotifier {
   List<Note> _notes = [];
   final DatabaseService _dbService = DatabaseService();
+  final FirestoreService _firestoreService = FirestoreService();
 
   List<Note> get notes => _notes;
 
@@ -57,5 +59,11 @@ class NoteProvider with ChangeNotifier {
     await _dbService.deleteNote(id);
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
+  }
+
+  Future<void> uploadLocalDataToFirestore() async {
+    for (var note in _notes) {
+      await _firestoreService.syncNote(note);
+    }
   }
 }

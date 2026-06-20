@@ -53,7 +53,9 @@ class TaskWidgetFactory(private val context: Context) : RemoteViewsService.Remot
             data = Uri.parse("dailyTaskGlass://complete?id=${task.first}")
         }
         
+        // Attach click to both the root and the checkbox to be sure it triggers
         views.setOnClickFillInIntent(R.id.widget_item_root, fillInIntent)
+        views.setOnClickFillInIntent(R.id.widget_item_checkbox, fillInIntent)
 
         return views
     }
