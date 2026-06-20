@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'settings_screen.dart';
+import 'login_screen.dart';
 
 class InfoScreen extends StatelessWidget {
   const InfoScreen({super.key});
@@ -8,7 +9,6 @@ class InfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
 
     return Container(
       decoration: AppTheme.mainGradient(context),
@@ -71,6 +71,37 @@ class InfoScreen extends StatelessWidget {
               title: 'Lock Your Notes',
               description: 'Keep your thoughts private. Tap the lock icon on a note to secure it with your device biometrics.',
             ),
+            _buildInfoCard(
+              context,
+              icon: Icons.cloud_done_rounded,
+              title: 'Cloud Backup',
+              description: 'Welcome to the cloud age! Sign in to sync your tasks and notes safely across all your devices.',
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                ),
+                icon: const Icon(Icons.login_rounded),
+                label: const Text(
+                  'Go to Login',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  elevation: 4,
+                ),
+              ),
+            ),
+            const SizedBox(height: 40),
           ],
         ),
       ),

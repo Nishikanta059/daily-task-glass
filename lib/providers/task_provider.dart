@@ -66,9 +66,11 @@ class TaskProvider with ChangeNotifier {
 
         final updatedTask = task.copyWith(assignedDate: updatedDate);
         await _dbService.updateTask(updatedTask);
+        // Sync to Firebase
+        await _firestoreService.syncTask(updatedTask);
+        
         _tasks[i] = updatedTask;
         
-        // Reschedule notification for the rolled over task
         if (updatedTask.hasTime) {
           await _notificationService.scheduleTaskNotification(updatedTask);
         }
@@ -102,9 +104,11 @@ class TaskProvider with ChangeNotifier {
           hasTime: time != null,
         );
         await _dbService.insertTask(newTask);
+        // Sync to Firebase
+        await _firestoreService.syncTask(newTask);
+        
         _tasks.add(newTask);
         
-        // Schedule notification if it has time
         if (newTask.hasTime) {
           await _notificationService.scheduleTaskNotification(newTask);
         }
@@ -120,11 +124,13 @@ class TaskProvider with ChangeNotifier {
       completedDate: !task.isCompleted ? DateTime.now() : null,
     );
     await _dbService.updateTask(updatedTask);
+    // Sync to Firebase
+    await _firestoreService.syncTask(updatedTask);
+
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = updatedTask;
       
-      // Update notification status
       if (updatedTask.isCompleted) {
         await _notificationService.cancelTaskNotification(updatedTask);
       } else if (updatedTask.hasTime) {
@@ -141,6 +147,9 @@ class TaskProvider with ChangeNotifier {
     if (taskIndex != -1) {
       final task = _tasks[taskIndex];
       await _dbService.deleteTask(id);
+      // Sync to Firebase
+      await _firestoreService.deleteTask(id);
+      
       _tasks.removeAt(taskIndex);
       await _notificationService.cancelTaskNotification(task);
       await updateWidget();
@@ -154,6 +163,8 @@ class TaskProvider with ChangeNotifier {
     
     for (var task in tasksToRemove) {
       await _dbService.deleteTask(task.id);
+      // Sync to Firebase
+      await _firestoreService.deleteTask(task.id);
       await _notificationService.cancelTaskNotification(task);
     }
     
@@ -166,22 +177,26 @@ class TaskProvider with ChangeNotifier {
   Future<void> clearHistory() async {
     final completed = _tasks.where((task) => task.isCompleted).toList();
     await _dbService.clearCompletedTasks();
-    _tasks.removeWhere((task) => task.isCompleted);
     
     for (var task in completed) {
+      // Sync to Firebase
+      await _firestoreService.deleteTask(task.id);
       await _notificationService.cancelTaskNotification(task);
     }
     
+    _tasks.removeWhere((task) => task.isCompleted);
     notifyListeners();
   }
 
   Future<void> updateTask(Task task) async {
     await _dbService.updateTask(task);
+    // Sync to Firebase
+    await _firestoreService.syncTask(task);
+    
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
       _tasks[index] = task;
       
-      // Reschedule notification
       if (task.hasTime && !task.isCompleted) {
         await _notificationService.scheduleTaskNotification(task);
       } else {

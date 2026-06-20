@@ -1,18 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../providers/theme_provider.dart';
 import 'notification_settings_screen.dart';
 import 'security_settings_screen.dart';
+import 'login_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final currentUser = _auth.currentUser;
 
     return Container(
       decoration: AppTheme.mainGradient(context),
@@ -29,6 +39,38 @@ class SettingsScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            _buildSettingsSection(
+              context,
+              title: 'Account & Sync',
+              children: [
+                _buildSettingsTile(
+                  context,
+                  icon: currentUser != null ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  title: 'Cloud Status',
+                  subtitle: currentUser != null 
+                      ? 'Synced as ${currentUser.email}' 
+                      : 'Not logged in (Local only)',
+                  onTap: () {
+                    if (currentUser == null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    }
+                  },
+                  trailing: currentUser != null
+                      ? TextButton(
+                          onPressed: () async {
+                            await _auth.signOut();
+                            setState(() {}); // Refresh to show logged out state
+                          },
+                          child: const Text('Logout', style: TextStyle(color: Colors.red)),
+                        )
+                      : const Icon(Icons.chevron_right_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             _buildSettingsSection(
               context,
               title: 'General',

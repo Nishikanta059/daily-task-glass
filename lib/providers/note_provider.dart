@@ -25,6 +25,9 @@ class NoteProvider with ChangeNotifier {
       isLocked: isLocked,
     );
     await _dbService.insertNote(newNote);
+    // Sync to Firebase
+    await _firestoreService.syncNote(newNote);
+    
     _notes.insert(0, newNote);
     notifyListeners();
   }
@@ -34,6 +37,9 @@ class NoteProvider with ChangeNotifier {
       modifiedDate: DateTime.now(),
     );
     await _dbService.updateNote(updatedNote);
+    // Sync to Firebase
+    await _firestoreService.syncNote(updatedNote);
+
     final index = _notes.indexWhere((n) => n.id == note.id);
     if (index != -1) {
       _notes[index] = updatedNote;
@@ -48,6 +54,9 @@ class NoteProvider with ChangeNotifier {
       isLocked: !note.isLocked,
     );
     await _dbService.updateNote(updatedNote);
+    // Sync to Firebase
+    await _firestoreService.syncNote(updatedNote);
+
     final index = _notes.indexWhere((n) => n.id == note.id);
     if (index != -1) {
       _notes[index] = updatedNote;
@@ -57,6 +66,9 @@ class NoteProvider with ChangeNotifier {
 
   Future<void> deleteNote(String id) async {
     await _dbService.deleteNote(id);
+    // Sync to Firebase
+    await _firestoreService.deleteNote(id);
+    
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
   }

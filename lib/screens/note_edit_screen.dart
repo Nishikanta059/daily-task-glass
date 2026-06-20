@@ -1,6 +1,10 @@
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/note.dart';
 import '../providers/note_provider.dart';
 import '../theme/app_theme.dart';
@@ -36,10 +40,10 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     super.dispose();
   }
 
-  void _copyToClipboard() {
+  Future<void> _downloadNote() async {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
-    
+
     if (title.isEmpty && content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Note is empty')),
@@ -48,18 +52,28 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     }
 
     String fullText = title.isNotEmpty ? '$title\n\n$content' : content;
-    
-    Clipboard.setData(ClipboardData(text: fullText)).then((_) {
-      if (mounted) {
+    String fileName = (title.isNotEmpty ? title.replaceAll(RegExp(r'[^\w\s]+'), '_') : 'note') + '.txt';
+
+    try {
+      String? outputFile = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save Note to Device',
+        fileName: fileName,
+        bytes: Uint8List.fromList(fullText.codeUnits),
+      );
+
+      if (outputFile != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Note copied to clipboard'),
-            duration: Duration(seconds: 2),
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text('Note saved to $outputFile')),
         );
       }
-    });
+    } catch (e) {
+      debugPrint('Save error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save file')),
+        );
+      }
+    }
   }
 
   void _saveNote() {
@@ -110,9 +124,9 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.copy_rounded, size: 22),
-              tooltip: 'Copy Note',
-              onPressed: _copyToClipboard,
+              icon: const Icon(Icons.file_download_rounded, size: 22),
+              tooltip: 'Download Note',
+              onPressed: _downloadNote,
             ),
             IconButton(
               icon: Icon(
@@ -145,7 +159,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                       content: const Text('Are you sure you want to delete this note?'),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.pop(context), 
+                          onPressed: () => Navigator.pop(context),
                           child: Text('Cancel', style: TextStyle(color: theme.textTheme.bodyMedium?.color))
                         ),
                         TextButton(onPressed: () {
