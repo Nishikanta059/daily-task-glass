@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/note.dart';
 import '../providers/note_provider.dart';
 import '../theme/app_theme.dart';
@@ -120,6 +121,28 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     }
   }
 
+  void _shareNote() {
+    final title = _titleController.text.trim();
+    final content = _contentController.text.trim();
+
+    if (title.isEmpty && content.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nothing to share')),
+      );
+      return;
+    }
+
+    if (_isLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unlock the note before sharing')),
+      );
+      return;
+    }
+
+    final String fullText = title.isNotEmpty ? '$title\n\n$content' : content;
+    Share.share(fullText, subject: title.isNotEmpty ? title : 'Note from Daily Task Glass');
+  }
+
   void _saveNote() {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
@@ -168,6 +191,11 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
           ),
           actions: [
             IconButton(
+              icon: const Icon(Icons.share_rounded, size: 22),
+              tooltip: 'Share Note',
+              onPressed: _shareNote,
+            ),
+            IconButton(
               icon: const Icon(Icons.file_download_rounded, size: 22),
               tooltip: 'Download Note',
               onPressed: _downloadNote,
@@ -178,11 +206,13 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                 color: _isLocked ? colorScheme.primary : null,
                 size: 22,
               ),
+              tooltip: _isLocked ? 'Unlock Note' : 'Lock Note',
               onPressed: _toggleLock,
             ),
             if (_isEditing)
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 22),
+                tooltip: 'Delete Note',
                 onPressed: () {
                   showDialog(
                     context: context,
@@ -205,10 +235,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                   );
                 },
               ),
-            IconButton(
-              icon: Icon(Icons.check_rounded, size: 26, color: colorScheme.primary),
-              onPressed: _saveNote,
-            ),
+            const SizedBox(width: 8),
           ],
         ),
         body: Padding(
@@ -240,6 +267,10 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
               ),
             ],
           ),
+        ),
+        floatingActionButton: FloatingActionButton(
+          onPressed: _saveNote,
+          child: const Icon(Icons.check_rounded, size: 28),
         ),
       ),
     );

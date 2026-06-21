@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:share_plus/share_plus.dart';
 import '../providers/note_provider.dart';
 import '../models/note.dart';
 import '../theme/app_theme.dart';
@@ -68,21 +67,6 @@ class _NotesScreenState extends State<NotesScreen> {
         MaterialPageRoute(builder: (_) => NoteEditScreen(note: note)),
       );
     }
-  }
-
-  void _shareNote(Note note) {
-    if (note.isLocked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cannot share a locked note. Please unlock it first.')),
-      );
-      return;
-    }
-
-    final String fullText = note.title.isNotEmpty
-        ? '${note.title}\n\n${note.content}'
-        : note.content;
-
-    Share.share(fullText, subject: note.title.isNotEmpty ? note.title : 'Note from Daily Task Glass');
   }
 
   @override
@@ -152,7 +136,6 @@ class _NotesScreenState extends State<NotesScreen> {
                 return _NoteCard(
                   note: note,
                   onTap: () => _openNote(note),
-                  onShare: () => _shareNote(note),
                 );
               },
             );
@@ -173,12 +156,10 @@ class _NotesScreenState extends State<NotesScreen> {
 class _NoteCard extends StatelessWidget {
   final Note note;
   final VoidCallback onTap;
-  final VoidCallback onShare;
 
   const _NoteCard({
     required this.note,
     required this.onTap,
-    required this.onShare,
   });
 
   @override
@@ -248,7 +229,7 @@ class _NoteCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Text(
                   DateFormat('MMM d').format(note.modifiedDate),
@@ -258,22 +239,6 @@ class _NoteCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                if (!note.isLocked)
-                  GestureDetector(
-                    onTap: onShare,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.share_rounded,
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ],
