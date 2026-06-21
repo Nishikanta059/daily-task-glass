@@ -78,4 +78,16 @@ class NoteProvider with ChangeNotifier {
       await _firestoreService.syncNote(note);
     }
   }
+
+  Future<void> syncFromFirestore() async {
+    try {
+      final cloudNotes = await _firestoreService.getNotesStream().first;
+      for (var note in cloudNotes) {
+        await _dbService.insertNote(note);
+      }
+      await fetchNotes();
+    } catch (e) {
+      debugPrint('Error syncing notes from cloud: $e');
+    }
+  }
 }

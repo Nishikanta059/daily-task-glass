@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:local_auth/local_auth.dart';
 import '../models/note.dart';
 import '../providers/note_provider.dart';
 import '../theme/app_theme.dart';
@@ -23,6 +23,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
   late TextEditingController _contentController;
   bool _isEditing = false;
   bool _isLocked = false;
+  final LocalAuthentication auth = LocalAuthentication();
 
   @override
   void initState() {
@@ -38,6 +39,49 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleLock() async {
+    try {
+      final bool canAuthenticateWithBiometrics = await auth.canCheckBiometrics;
+      final bool canAuthenticate = canAuthenticateWithBiometrics || await auth.isDeviceSupported();
+
+      if (!canAuthenticate) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Biometric authentication is not available on this device')),
+          );
+        }
+        return;
+      }
+
+      final bool didAuthenticate = await auth.authenticate(
+        localizedReason: _isLocked ? 'Authenticate to unlock this note' : 'Authenticate to lock this note',
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: false,
+        ),
+      );
+
+      if (didAuthenticate && mounted) {
+        setState(() {
+          _isLocked = !_isLocked;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_isLocked ? 'Note locked' : 'Note unlocked'),
+            duration: const Duration(seconds: 1),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Auth error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Authentication failed')),
+        );
+      }
+    }
   }
 
   Future<void> _downloadNote() async {
@@ -134,17 +178,7 @@ class _NoteEditScreenState extends State<NoteEditScreen> {
                 color: _isLocked ? colorScheme.primary : null,
                 size: 22,
               ),
-              onPressed: () {
-                setState(() {
-                  _isLocked = !_isLocked;
-                });
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(_isLocked ? 'Note will be locked' : 'Note unlocked'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
+              onPressed: _toggleLock,
             ),
             if (_isEditing)
               IconButton(

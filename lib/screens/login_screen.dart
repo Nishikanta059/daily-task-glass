@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../providers/task_provider.dart';
@@ -43,12 +44,18 @@ class _LoginScreenState extends State<LoginScreen> {
       }
       
       if (mounted) {
-        // After successful login, upload local data to cloud
         final taskProvider = Provider.of<TaskProvider>(context, listen: false);
         final noteProvider = Provider.of<NoteProvider>(context, listen: false);
         
-        await taskProvider.uploadLocalDataToFirestore();
-        await noteProvider.uploadLocalDataToFirestore();
+        if (_isLogin) {
+          // If logging in, pull data from cloud to local
+          await taskProvider.syncFromFirestore();
+          await noteProvider.syncFromFirestore();
+        } else {
+          // If registering, upload existing local data to cloud
+          await taskProvider.uploadLocalDataToFirestore();
+          await noteProvider.uploadLocalDataToFirestore();
+        }
         
         // Navigate to HomeScreen and clear the navigation stack
         Navigator.pushAndRemoveUntil(
@@ -57,10 +64,42 @@ class _LoginScreenState extends State<LoginScreen> {
           (route) => false,
         );
       }
+    } on FirebaseAuthException catch (e) {
+      String message = 'An error occurred. Please try again.';
+      
+      if (e.code == 'user-not-found') {
+        message = 'No user found with this email.';
+      } else if (e.code == 'wrong-password') {
+        message = 'Incorrect password.';
+      } else if (e.code == 'invalid-email') {
+        message = 'The email address is not valid.';
+      } else if (e.code == 'user-disabled') {
+        message = 'This user has been disabled.';
+      } else if (e.code == 'too-many-requests') {
+        message = 'Too many attempts. Please try again later.';
+      } else if (e.code == 'email-already-in-use') {
+        message = 'An account already exists for this email.';
+      } else if (e.code == 'weak-password') {
+        message = 'The password is too weak.';
+      } else if (e.code == 'invalid-credential') {
+        message = 'Invalid email or password.';
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } finally {

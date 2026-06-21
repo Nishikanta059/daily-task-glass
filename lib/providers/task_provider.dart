@@ -234,4 +234,19 @@ class TaskProvider with ChangeNotifier {
       await _firestoreService.syncTask(task);
     }
   }
+
+  Future<void> syncFromFirestore() async {
+    try {
+      final cloudTasks = await _firestoreService.getTasksStream().first;
+      for (var task in cloudTasks) {
+        await _dbService.insertTask(task);
+        if (task.hasTime && !task.isCompleted) {
+          await _notificationService.scheduleTaskNotification(task);
+        }
+      }
+      await fetchTasks();
+    } catch (e) {
+      debugPrint('Error syncing tasks from cloud: $e');
+    }
+  }
 }
