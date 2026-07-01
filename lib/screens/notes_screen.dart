@@ -216,15 +216,51 @@ class _NoteCard extends StatelessWidget {
                         color: colorScheme.primary.withOpacity(0.3),
                       ),
                     )
-                  : Text(
-                      note.content,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: theme.textTheme.bodyLarge?.color,
-                        height: 1.3,
-                      ),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (note.content.isNotEmpty)
+                          Text(
+                            note.content,
+                            maxLines: note.checklist != null ? 2 : 4,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: theme.textTheme.bodyLarge?.color,
+                              height: 1.3,
+                            ),
+                          ),
+                        if (note.checklist != null && note.checklist!.isNotEmpty) ...[
+                          if (note.content.isNotEmpty) const SizedBox(height: 4),
+                          ...note.checklist!.take(2).map((item) => Row(
+                            children: [
+                              Icon(
+                                item.isDone ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                size: 12,
+                                color: item.isDone ? colorScheme.primary : theme.textTheme.bodySmall?.color,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.textTheme.bodyMedium?.color,
+                                    decoration: item.isDone ? TextDecoration.lineThrough : null,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )),
+                          if (note.checklist!.length > 2)
+                            Text(
+                              '+ ${note.checklist!.length - 2} more...',
+                              style: TextStyle(fontSize: 10, color: theme.textTheme.bodySmall?.color),
+                            ),
+                        ],
+                      ],
                     ),
             ),
             const SizedBox(height: 8),

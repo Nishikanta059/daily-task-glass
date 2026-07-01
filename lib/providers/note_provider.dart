@@ -15,7 +15,7 @@ class NoteProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addNote(String title, String content, {bool isLocked = false}) async {
+  Future<void> addNote(String title, String content, {bool isLocked = false, List<ChecklistItem>? checklist}) async {
     final now = DateTime.now();
     final newNote = Note(
       title: title,
@@ -23,6 +23,7 @@ class NoteProvider with ChangeNotifier {
       createdDate: now,
       modifiedDate: now,
       isLocked: isLocked,
+      checklist: checklist,
     );
     await _dbService.insertNote(newNote);
     // Sync to Firebase
