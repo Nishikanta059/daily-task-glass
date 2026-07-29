@@ -25,7 +25,6 @@ subprojects {
         p.tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
             kotlinOptions.jvmTarget = "17"
         }
-
         // 2. Force Java Compiler to 17
         p.tasks.withType<JavaCompile>().configureEach {
             sourceCompatibility = "17"
