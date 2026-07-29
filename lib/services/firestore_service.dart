@@ -4,17 +4,19 @@ import '../models/task.dart';
 import '../models/note.dart';
 
 class FirestoreService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  // Use getters to prevent eager initialization errors
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
 
   String? get _userId => _auth.currentUser?.uid;
 
   // Sync Task
   Future<void> syncTask(Task task) async {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null) return;
     await _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('tasks')
         .doc(task.id)
         .set(task.toMap());
@@ -22,10 +24,11 @@ class FirestoreService {
 
   // Delete Task
   Future<void> deleteTask(String taskId) async {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null) return;
     await _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('tasks')
         .doc(taskId)
         .delete();
@@ -33,10 +36,11 @@ class FirestoreService {
 
   // Sync Note
   Future<void> syncNote(Note note) async {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null) return;
     await _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('notes')
         .doc(note.id)
         .set(note.toMap());
@@ -44,10 +48,11 @@ class FirestoreService {
 
   // Delete Note
   Future<void> deleteNote(String noteId) async {
-    if (_userId == null) return;
+    final userId = _userId;
+    if (userId == null) return;
     await _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('notes')
         .doc(noteId)
         .delete();
@@ -55,10 +60,11 @@ class FirestoreService {
 
   // Stream of Tasks
   Stream<List<Task>> getTasksStream() {
-    if (_userId == null) return Stream.value([]);
+    final userId = _userId;
+    if (userId == null) return Stream.value([]);
     return _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('tasks')
         .snapshots()
         .map((snapshot) =>
@@ -67,10 +73,11 @@ class FirestoreService {
 
   // Stream of Notes
   Stream<List<Note>> getNotesStream() {
-    if (_userId == null) return Stream.value([]);
+    final userId = _userId;
+    if (userId == null) return Stream.value([]);
     return _db
         .collection('users')
-        .doc(_userId)
+        .doc(userId)
         .collection('notes')
         .snapshots()
         .map((snapshot) =>

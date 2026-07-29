@@ -257,13 +257,13 @@ class _NoteCard extends StatelessWidget {
                           if (note.checklist!.length > 2)
                             Text(
                               '+ ${note.checklist!.length - 2} more...',
-                              style: TextStyle(fontSize: 10, color: theme.textTheme.bodySmall?.color),
+                              style: TextStyle(fontSize: 9, color: theme.textTheme.bodySmall?.color),
                             ),
                         ],
                       ],
                     ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [

@@ -10,6 +10,17 @@ class NoteProvider with ChangeNotifier {
 
   List<Note> get notes => _notes;
 
+  void clearData() {
+    _notes = [];
+    notifyListeners();
+  }
+
+  Future<void> clearAllLocalData() async {
+    await _dbService.deleteAllData();
+    _notes = [];
+    notifyListeners();
+  }
+
   Future<void> fetchNotes() async {
     _notes = await _dbService.getNotes();
     notifyListeners();
@@ -26,8 +37,12 @@ class NoteProvider with ChangeNotifier {
       checklist: checklist,
     );
     await _dbService.insertNote(newNote);
-    // Sync to Firebase
-    await _firestoreService.syncNote(newNote);
+    
+    try {
+      await _firestoreService.syncNote(newNote);
+    } catch (e) {
+      debugPrint('Firestore add note error: $e');
+    }
     
     _notes.insert(0, newNote);
     notifyListeners();
@@ -38,13 +53,16 @@ class NoteProvider with ChangeNotifier {
       modifiedDate: DateTime.now(),
     );
     await _dbService.updateNote(updatedNote);
-    // Sync to Firebase
-    await _firestoreService.syncNote(updatedNote);
+    
+    try {
+      await _firestoreService.syncNote(updatedNote);
+    } catch (e) {
+      debugPrint('Firestore update note error: $e');
+    }
 
     final index = _notes.indexWhere((n) => n.id == note.id);
     if (index != -1) {
       _notes[index] = updatedNote;
-      // Re-sort by modified date
       _notes.sort((a, b) => b.modifiedDate.compareTo(a.modifiedDate));
       notifyListeners();
     }
@@ -55,8 +73,12 @@ class NoteProvider with ChangeNotifier {
       isLocked: !note.isLocked,
     );
     await _dbService.updateNote(updatedNote);
-    // Sync to Firebase
-    await _firestoreService.syncNote(updatedNote);
+    
+    try {
+      await _firestoreService.syncNote(updatedNote);
+    } catch (e) {
+      debugPrint('Firestore toggle note lock error: $e');
+    }
 
     final index = _notes.indexWhere((n) => n.id == note.id);
     if (index != -1) {
@@ -67,8 +89,12 @@ class NoteProvider with ChangeNotifier {
 
   Future<void> deleteNote(String id) async {
     await _dbService.deleteNote(id);
-    // Sync to Firebase
-    await _firestoreService.deleteNote(id);
+    
+    try {
+      await _firestoreService.deleteNote(id);
+    } catch (e) {
+      debugPrint('Firestore delete note error: $e');
+    }
     
     _notes.removeWhere((note) => note.id == id);
     notifyListeners();
@@ -76,7 +102,11 @@ class NoteProvider with ChangeNotifier {
 
   Future<void> uploadLocalDataToFirestore() async {
     for (var note in _notes) {
-      await _firestoreService.syncNote(note);
+      try {
+        await _firestoreService.syncNote(note);
+      } catch (e) {
+        debugPrint('Firestore upload note error: $e');
+      }
     }
   }
 

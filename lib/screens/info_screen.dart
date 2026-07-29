@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../providers/task_provider.dart';
+import '../providers/note_provider.dart';
 import 'settings_screen.dart';
 import 'login_screen.dart';
 
@@ -240,6 +243,8 @@ class _InfoScreenState extends State<InfoScreen> with SingleTickerProviderStateM
   Widget _buildAuthSection(BuildContext context, User? user) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+    final noteProvider = Provider.of<NoteProvider>(context, listen: false);
 
     if (user != null) {
       return Container(
@@ -279,7 +284,11 @@ class _InfoScreenState extends State<InfoScreen> with SingleTickerProviderStateM
               ),
             ),
             IconButton(
-              onPressed: () => AuthService().signOut(),
+              onPressed: () async {
+                await AuthService().signOut();
+                await taskProvider.clearAllLocalData();
+                await noteProvider.clearAllLocalData();
+              },
               icon: const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 22),
               tooltip: 'Logout',
             ),

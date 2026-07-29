@@ -49,6 +49,13 @@ class DatabaseService {
     );
   }
 
+  // Clear all data for a new user session
+  Future<void> deleteAllData() async {
+    final db = await database;
+    await db.delete('tasks');
+    await db.delete('notes');
+  }
+
   // Task methods
   Future<void> insertTask(Task task) async {
     final db = await database;

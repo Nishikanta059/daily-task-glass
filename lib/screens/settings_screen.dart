@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_theme.dart';
 import '../providers/theme_provider.dart';
+import '../providers/task_provider.dart';
+import '../providers/note_provider.dart';
 import 'notification_settings_screen.dart';
 import 'security_settings_screen.dart';
 import 'login_screen.dart';
@@ -21,6 +23,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final taskProvider = Provider.of<TaskProvider>(context, listen: false);
+    final noteProvider = Provider.of<NoteProvider>(context, listen: false);
     final colorScheme = Theme.of(context).colorScheme;
     final currentUser = _auth.currentUser;
 
@@ -61,10 +65,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: currentUser != null
                       ? TextButton(
                           onPressed: () async {
+                            // 1. Sign out from Firebase
                             await _auth.signOut();
-                            setState(() {}); // Refresh to show logged out state
+                            // 2. Wipe local database and memory
+                            await taskProvider.clearAllLocalData();
+                            await noteProvider.clearAllLocalData();
+                            
+                            if (mounted) setState(() {}); 
                           },
-                          child: const Text('Logout', style: TextStyle(color: Colors.red)),
+                          child: const Text('Logout', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                         )
                       : const Icon(Icons.chevron_right_rounded),
                 ),
@@ -86,6 +95,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: Switch(
                     value: themeProvider.isDarkMode,
                     onChanged: (value) => themeProvider.toggleTheme(),
+                    activeColor: AppTheme.primaryColor,
+                  ),
+                ),
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.volume_up_rounded,
+                  title: 'Fahhhh',
+                  subtitle: 'Play sound on task completion',
+                  onTap: () {
+                    themeProvider.toggleFahhhh(!themeProvider.isFahhhhEnabled);
+                  },
+                  trailing: Switch(
+                    value: themeProvider.isFahhhhEnabled,
+                    onChanged: (value) => themeProvider.toggleFahhhh(value),
                     activeColor: AppTheme.primaryColor,
                   ),
                 ),

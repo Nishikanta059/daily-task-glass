@@ -48,21 +48,28 @@ class _LoginScreenState extends State<LoginScreen> {
         final noteProvider = Provider.of<NoteProvider>(context, listen: false);
         
         if (_isLogin) {
-          // If logging in, pull data from cloud to local
+          // IMPORTANT: Wipe local database before loading new account data
+          await taskProvider.clearAllLocalData();
+          await noteProvider.clearAllLocalData();
+          
+          // Pull new user's data from cloud
           await taskProvider.syncFromFirestore();
           await noteProvider.syncFromFirestore();
         } else {
-          // If registering, upload existing local data to cloud
+          // If registering, link current local tasks to the new account
           await taskProvider.uploadLocalDataToFirestore();
           await noteProvider.uploadLocalDataToFirestore();
+          await taskProvider.fetchTasks();
+          await noteProvider.fetchNotes();
         }
         
-        // Navigate to HomeScreen and clear the navigation stack
-        Navigator.pushAndRemoveUntil(
-          context, 
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-          (route) => false,
-        );
+        if (mounted) {
+          Navigator.pushAndRemoveUntil(
+            context, 
+            MaterialPageRoute(builder: (_) => const HomeScreen()),
+            (route) => false,
+          );
+        }
       }
     } on FirebaseAuthException catch (e) {
       String message = 'An error occurred. Please try again.';
@@ -110,6 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Container(
       decoration: AppTheme.mainGradient(context),
@@ -188,16 +196,35 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 TextButton(
                   onPressed: () => setState(() => _isLogin = !_isLogin),
-                  child: Text(
-                    _isLogin
-                        ? "Don't have an account? Sign Up"
-                        : "Already have an account? Login",
-                    style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.w600),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                  ),
+                  child: Text.rich(
+                    TextSpan(
+                      text: _isLogin ? "Don't have an account? " : "Already have an account? ",
+                      style: TextStyle(
+                        color: textTheme.bodyMedium?.color?.withOpacity(0.7),
+                        fontSize: 14,
+                        fontWeight: FontWeight.normal,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: _isLogin ? 'Sign Up' : 'Login',
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 16),
               ],
             ),
           ),

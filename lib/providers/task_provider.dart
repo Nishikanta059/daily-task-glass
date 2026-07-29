@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../services/firestore_service.dart';
+import '../services/audio_service.dart';
 
 class TaskProvider with ChangeNotifier {
   List<Task> _tasks = [];
   final DatabaseService _dbService = DatabaseService();
   final NotificationService _notificationService = NotificationService();
   final FirestoreService _firestoreService = FirestoreService();
+  final AudioService _audioService = AudioService();
 
   List<Task> get tasks => _tasks;
 
@@ -39,6 +42,17 @@ class TaskProvider with ChangeNotifier {
           .compareTo(a.completedDate ?? a.assignedDate));
   }
 
+  void clearData() {
+    _tasks = [];
+    notifyListeners();
+  }
+
+  Future<void> clearAllLocalData() async {
+    await _dbService.deleteAllData();
+    _tasks = [];
+    notifyListeners();
+  }
+
   Future<void> fetchTasks() async {
     _tasks = await _dbService.getTasks();
     await _rolloverTasks();
@@ -66,8 +80,12 @@ class TaskProvider with ChangeNotifier {
 
         final updatedTask = task.copyWith(assignedDate: updatedDate);
         await _dbService.updateTask(updatedTask);
-        // Sync to Firebase
-        await _firestoreService.syncTask(updatedTask);
+        
+        try {
+          await _firestoreService.syncTask(updatedTask);
+        } catch (e) {
+          debugPrint('Firestore rollover sync error: $e');
+        }
         
         _tasks[i] = updatedTask;
         
@@ -104,8 +122,12 @@ class TaskProvider with ChangeNotifier {
           hasTime: time != null,
         );
         await _dbService.insertTask(newTask);
-        // Sync to Firebase
-        await _firestoreService.syncTask(newTask);
+        
+        try {
+          await _firestoreService.syncTask(newTask);
+        } catch (e) {
+          debugPrint('Firestore add sync error: $e');
+        }
         
         _tasks.add(newTask);
         
@@ -119,13 +141,18 @@ class TaskProvider with ChangeNotifier {
   }
 
   Future<void> toggleTaskStatus(Task task) async {
+    final isBecomingCompleted = !task.isCompleted;
     final updatedTask = task.copyWith(
-      isCompleted: !task.isCompleted,
-      completedDate: !task.isCompleted ? DateTime.now() : null,
+      isCompleted: isBecomingCompleted,
+      completedDate: isBecomingCompleted ? DateTime.now() : null,
     );
     await _dbService.updateTask(updatedTask);
-    // Sync to Firebase
-    await _firestoreService.syncTask(updatedTask);
+    
+    try {
+      await _firestoreService.syncTask(updatedTask);
+    } catch (e) {
+      debugPrint('Firestore toggle sync error: $e');
+    }
 
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
@@ -133,6 +160,13 @@ class TaskProvider with ChangeNotifier {
       
       if (updatedTask.isCompleted) {
         await _notificationService.cancelTaskNotification(updatedTask);
+        
+        // --- NEW: Check "Fahhhh" setting before playing sound ---
+        final prefs = await SharedPreferences.getInstance();
+        final isFahhhhEnabled = prefs.getBool('isFahhhhEnabled') ?? false;
+        if (isFahhhhEnabled) {
+          await _audioService.playCompletionSound();
+        }
       } else if (updatedTask.hasTime) {
         await _notificationService.scheduleTaskNotification(updatedTask);
       }
@@ -147,8 +181,12 @@ class TaskProvider with ChangeNotifier {
     if (taskIndex != -1) {
       final task = _tasks[taskIndex];
       await _dbService.deleteTask(id);
-      // Sync to Firebase
-      await _firestoreService.deleteTask(id);
+      
+      try {
+        await _firestoreService.deleteTask(id);
+      } catch (e) {
+        debugPrint('Firestore delete sync error: $e');
+      }
       
       _tasks.removeAt(taskIndex);
       await _notificationService.cancelTaskNotification(task);
@@ -163,8 +201,11 @@ class TaskProvider with ChangeNotifier {
     
     for (var task in tasksToRemove) {
       await _dbService.deleteTask(task.id);
-      // Sync to Firebase
-      await _firestoreService.deleteTask(task.id);
+      try {
+        await _firestoreService.deleteTask(task.id);
+      } catch (e) {
+        debugPrint('Firestore multi-delete error: $e');
+      }
       await _notificationService.cancelTaskNotification(task);
     }
     
@@ -179,8 +220,11 @@ class TaskProvider with ChangeNotifier {
     await _dbService.clearCompletedTasks();
     
     for (var task in completed) {
-      // Sync to Firebase
-      await _firestoreService.deleteTask(task.id);
+      try {
+        await _firestoreService.deleteTask(task.id);
+      } catch (e) {
+        debugPrint('Firestore clear history error: $e');
+      }
       await _notificationService.cancelTaskNotification(task);
     }
     
@@ -190,8 +234,12 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> updateTask(Task task) async {
     await _dbService.updateTask(task);
-    // Sync to Firebase
-    await _firestoreService.syncTask(task);
+    
+    try {
+      await _firestoreService.syncTask(task);
+    } catch (e) {
+      debugPrint('Firestore update sync error: $e');
+    }
     
     final index = _tasks.indexWhere((t) => t.id == task.id);
     if (index != -1) {
@@ -231,7 +279,11 @@ class TaskProvider with ChangeNotifier {
 
   Future<void> uploadLocalDataToFirestore() async {
     for (var task in _tasks) {
-      await _firestoreService.syncTask(task);
+      try {
+        await _firestoreService.syncTask(task);
+      } catch (e) {
+        debugPrint('Firestore upload error: $e');
+      }
     }
   }
 
